@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="UARMS/UARMS.vcxproj" Id="1cd480b1-e3a9-457d-83d9-98aa56c963cd" />
+</Solution>
