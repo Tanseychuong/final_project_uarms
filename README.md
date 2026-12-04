@@ -4,7 +4,7 @@ CS313 Intermediate Computer Programming, semester project.
 A C++17 console application backed by MySQL. It manages students, faculty, admin staff, departments, programmes, courses, enrolments, grades and fees, and produces transcripts and a graduating list.
 
 - **Brief:** [`docs/brief/Project Work.pdf`](docs/brief/Project%20Work.pdf)
-- **Submission deadline:** 7 December 2026 · **Presentations:** 8–11 December 2026
+- **Submission deadline:** 6 December 2026 · **Presentations:** 8–11 December 2026
 - **Task board / who's doing what:** [`docs/PLAN.md`](docs/PLAN.md)
 - **How we work together (branches, PRs, code style):** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
@@ -17,7 +17,7 @@ You need:
 | Tool | Notes |
 |---|---|
 | **Git** | https://git-scm.com |
-| **Visual Studio 2022 or 2026** | Workload: *Desktop development with C++* (includes CMake) |
+| **Visual Studio 2026** | Workload: *Desktop development with C++* (includes CMake) |
 | **MySQL Server 8.x** | Any of: MySQL Installer (tick *Development components* / C API), XAMPP, or Ampps. You need the `include/mysql.h` and `lib/libmysql.lib` files. |
 | MySQL Workbench (optional) | Handy for browsing the DB and drawing the ER diagram |
 
