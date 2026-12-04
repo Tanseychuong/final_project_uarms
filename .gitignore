@@ -1,0 +1,52 @@
+# ---- Build output ----
+build/
+out/
+bin/
+obj/
+x64/
+x86/
+Debug/
+Release/
+cmake-build-*/
+CMakeUserPresets.json
+CMakeCache.txt
+CMakeFiles/
+
+# ---- Visual Studio ----
+.vs/
+*.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+*.ipch
+*.aps
+*.ncb
+*.pdb
+*.ilk
+*.obj
+*.exe
+*.lib
+*.exp
+*.log
+*.tlog
+
+# ---- VS Code / other IDEs ----
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# ---- Local secrets: each person keeps their own copy ----
+config/db.ini
+
+# ---- OS / Office junk ----
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*
+*.tmp
+
+# ---- Submission archive (built from the repo, not stored in it) ----
+submission/
+*.zip
