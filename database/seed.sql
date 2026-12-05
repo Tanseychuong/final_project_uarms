@@ -5,7 +5,10 @@
 -- Demo logins (change before any real use):
 --     admin    / admin123     (Admin)
 --     kmensah  / faculty123   (Faculty)
+--     easante  / faculty123   (Faculty)
 --     aowusu   / student123   (Student)
+--     kadjei   / student123   (Student)
+--     ndarko   / student123   (Student)
 -- =============================================================================
 USE uarms;
 
@@ -65,11 +68,16 @@ INSERT INTO students (person_id, student_number, programme_id, admission_year, e
 (6, '2024-0001', 2, 2024, 2028, 'Kings College Lagos',      'Mr. Darko',  '+234800000006');
 
 -- Accounts: hash = SHA2(CONCAT(salt, password), 256)
-SET @s1 = MD5('salt-admin'), @s2 = MD5('salt-kmensah'), @s3 = MD5('salt-aowusu');
+-- (The app generates random salts; fixed ones are used here so the script is repeatable.)
+SET @s1 = MD5('salt-admin'), @s2 = MD5('salt-kmensah'), @s3 = MD5('salt-aowusu'),
+    @s4 = MD5('salt-easante'), @s5 = MD5('salt-kadjei'), @s6 = MD5('salt-ndarko');
 INSERT INTO user_accounts (person_id, username, password_salt, password_hash, role) VALUES
 (1, 'admin',   @s1, SHA2(CONCAT(@s1, 'admin123'),   256), 'Admin'),
 (2, 'kmensah', @s2, SHA2(CONCAT(@s2, 'faculty123'), 256), 'Faculty'),
-(4, 'aowusu',  @s3, SHA2(CONCAT(@s3, 'student123'), 256), 'Student');
+(3, 'easante', @s4, SHA2(CONCAT(@s4, 'faculty123'), 256), 'Faculty'),
+(4, 'aowusu',  @s3, SHA2(CONCAT(@s3, 'student123'), 256), 'Student'),
+(5, 'kadjei',  @s5, SHA2(CONCAT(@s5, 'student123'), 256), 'Student'),
+(6, 'ndarko',  @s6, SHA2(CONCAT(@s6, 'student123'), 256), 'Student');
 
 -- Catalogue ------------------------------------------------------------------
 INSERT INTO courses (code, title, credits, department_id) VALUES

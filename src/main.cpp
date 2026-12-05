@@ -1,6 +1,8 @@
 /**
  * @file main.cpp
  * @brief Entry point for UARMS: connect to MySQL, log in, show the role's menu.
+ *
+ * Usage:  uarms.exe [path/to/db.ini]     (default: config/db.ini)
  */
 #include "core/Config.h"
 #include "db/Database.h"
@@ -15,6 +17,7 @@ using namespace uarms;
 int main(int argc, char* argv[])
 {
     const std::string configPath = argc > 1 ? argv[1] : "config/db.ini";
+    constexpr int kMaxFailedLogins = 5; // slows down password guessing
 
     try
     {
@@ -22,6 +25,7 @@ int main(int argc, char* argv[])
         std::cout << "Connected to MySQL " << db.serverVersion() << '\n';
 
         AuthService auth(db);
+        int failures = 0;
         while (true)
         {
             io::printHeader("UARMS - University Academic Record Management System");
@@ -35,10 +39,21 @@ int main(int argc, char* argv[])
             if (!session)
             {
                 std::cout << "Invalid username or password.\n";
+                if (++failures >= kMaxFailedLogins)
+                {
+                    std::cout << "Too many failed attempts. Exiting.\n";
+                    return 2;
+                }
                 continue;
             }
+            failures = 0;
+            std::cout << "Welcome, " << session->fullName << " (" << toString(session->role) << ").\n";
             Menu::forSession(db, *session)->run();
         }
+    }
+    catch (const io::EndOfInput&)
+    {
+        std::cout << "\nInput closed. Goodbye.\n";
     }
     catch (const std::exception& e)
     {

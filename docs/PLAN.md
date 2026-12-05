@@ -28,28 +28,28 @@ Put your name next to a task before you start it, and tick it when it's merged i
 
 | Task | Owner | Status |
 |---|---|---|
-| `StudentRepository` + Admin "Manage students" (insert into `persons` + `students` in one transaction) | | ☐ |
-| `FacultyRepository` + Admin "Manage faculty" | | ☐ |
-| `AdminStaffRepository` + user-account creation (salted hash) | | ☐ |
-| `ProgrammeRepository` + `CourseRepository` + menu | | ☐ |
-| `SemesterRepository` + `CourseOfferingRepository` + menu | | ☐ |
-| Student: register for courses (check `registration_open`, capacity, duplicates) | | ☐ |
-| Faculty: class list + enter/update grades (score → letter via `grade_scale`, only own offerings, audit log) | | ☐ |
-| Admin: record fee payment + fee report | | ☐ |
-| Export transcript / graduating list to a `.txt` or `.csv` file | | ☐ |
-| Polish: input validation, friendly error messages, doc comments everywhere | | ☐ |
+| `StudentRepository` + Admin "Manage students" (insert into `persons` + `students` in one transaction) | | ☑ |
+| `FacultyRepository` + Admin "Manage faculty" | | ☑ |
+| `AdminStaffRepository` + user-account creation (salted hash) | | ☑ |
+| `ProgrammeRepository` + `CourseRepository` + menu | | ☑ |
+| `SemesterRepository` + `CourseOfferingRepository` + menu | | ☑ |
+| Student: register for courses (check `registration_open`, capacity, duplicates) | | ☑ |
+| Faculty: class list + enter/update grades (score → letter via `grade_scale`, only own offerings, audit log) | | ☑ |
+| Admin: record fee payment + fee report | | ☑ |
+| Export transcript / graduating list to a `.txt` or `.csv` file | | ☑ |
+| Polish: input validation, friendly error messages, doc comments everywhere | | ☑ |
 
 ## To do: documents
 
 | Task | Owner | Status |
 |---|---|---|
-| Use-case diagram (Admin, Faculty, Student actors) in draw.io → `docs/uml/` | | ☐ |
-| Class diagram (match `src/models`, `repositories`, `services`, `ui`) → `docs/uml/` | | ☐ |
-| Written explanation of class relationships | | ☐ |
-| System description: how admin captures a student, how a student registers, how faculty grade, how admin generates transcripts | | ☐ |
-| ER diagram (MySQL Workbench → *Database → Reverse Engineer*) → `docs/database/` | | ☐ |
-| Final report: challenges and solutions (scalability, security, roles, integrity; see below) | | ☐ |
-| Package submission folder (index number), zip, upload | | ☐ |
+| Use-case diagram (Admin, Faculty, Student actors) in draw.io → `docs/uml/` | | ☑ |
+| Class diagram (match `src/models`, `repositories`, `services`, `ui`) → `docs/uml/` | | ☑ |
+| Written explanation of class relationships | | ☑ |
+| System description: how admin captures a student, how a student registers, how faculty grade, how admin generates transcripts | | ☑ |
+| ER diagram → `docs/database/UARMS_ER_Diagram.pdf` | | ☑ |
+| Final report: challenges and solutions (scalability, security, roles, integrity; see below) | | ☑ |
+| Package submission folder (index number), zip, upload (`tools/package_submission.ps1` builds it; upload is manual) | | ☐ |
 | Presentation slides and demo script | | ☐ |
 
 ## Answers to the brief's "constraints and challenges" (for the report)

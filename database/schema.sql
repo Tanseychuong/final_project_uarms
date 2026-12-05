@@ -279,6 +279,52 @@ CREATE TABLE audit_log (
 ) ENGINE=InnoDB;
 
 -- =============================================================================
+-- Triggers: integrity rules enforced by MySQL itself, so they hold even if
+-- someone edits the tables directly (Workbench, scripts) instead of the app.
+-- =============================================================================
+DELIMITER $$
+
+-- The letter grade is always derived from the score using grade_scale.
+CREATE TRIGGER trg_grades_letter_ins BEFORE INSERT ON grades
+FOR EACH ROW
+BEGIN
+    SET NEW.letter = (SELECT letter FROM grade_scale
+                      WHERE min_score <= NEW.score ORDER BY min_score DESC LIMIT 1);
+END$$
+
+CREATE TRIGGER trg_grades_letter_upd BEFORE UPDATE ON grades
+FOR EACH ROW
+BEGIN
+    SET NEW.letter = (SELECT letter FROM grade_scale
+                      WHERE min_score <= NEW.score ORDER BY min_score DESC LIMIT 1);
+END$$
+
+-- An offering can never hold more active enrolments than its capacity.
+CREATE TRIGGER trg_enrollments_capacity_ins BEFORE INSERT ON enrollments
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> 'Dropped' AND
+       (SELECT COUNT(*) FROM enrollments
+         WHERE offering_id = NEW.offering_id AND status <> 'Dropped')
+       >= (SELECT capacity FROM course_offerings WHERE offering_id = NEW.offering_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This course offering is full.';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_enrollments_capacity_upd BEFORE UPDATE ON enrollments
+FOR EACH ROW
+BEGIN
+    IF OLD.status = 'Dropped' AND NEW.status <> 'Dropped' AND
+       (SELECT COUNT(*) FROM enrollments
+         WHERE offering_id = NEW.offering_id AND status <> 'Dropped')
+       >= (SELECT capacity FROM course_offerings WHERE offering_id = NEW.offering_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This course offering is full.';
+    END IF;
+END$$
+
+DELIMITER ;
+
+-- =============================================================================
 -- Reporting views
 -- =============================================================================
 
@@ -317,8 +363,11 @@ GROUP BY student_id, student_number, student_name;
 
 -- Graduating list: students who have met their programme's credit requirement
 CREATE VIEW v_graduating_list AS
-SELECT  cg.student_number,
+SELECT  cg.student_id,
+        cg.student_number,
         cg.student_name,
+        pr.programme_id,
+        pr.code                 AS programme_code,
         pr.name                 AS programme,
         cg.credits_attempted,
         cg.cgpa,

@@ -47,8 +47,13 @@ Demo logins from `seed.sql`:
 | Username | Password | Role |
 |---|---|---|
 | `admin` | `admin123` | Admin |
-| `kmensah` | `faculty123` | Faculty |
-| `aowusu` | `student123` | Student |
+| `kmensah`, `easante` | `faculty123` | Faculty |
+| `aowusu`, `kadjei`, `ndarko` | `student123` | Student |
+
+Other scripts in `database/`:
+
+- `uarms_backup.sql`: a full mysqldump of the sample database (same result as schema + seed): `mysql -u root -p < database/uarms_backup.sql`
+- `users.sql` (optional): creates a least-privilege `uarms_app` MySQL user that can only read and change rows. Put it in `config/db.ini` instead of root.
 
 ## 3. Build and run
 
@@ -77,22 +82,27 @@ It auto-detects the usual MySQL Installer, XAMPP and Ampps locations. `libmysql.
 ├── config/
 │   └── db.example.ini       template; copy to db.ini (git-ignored)
 ├── database/
-│   ├── schema.sql           full DB: tables, constraints, views
-│   └── seed.sql             sample data and demo accounts
+│   ├── schema.sql           18 tables, constraints, 4 triggers, 4 report views
+│   ├── seed.sql             sample data and demo accounts
+│   ├── users.sql            optional least-privilege app user
+│   └── uarms_backup.sql     full mysqldump backup
 ├── docs/
 │   ├── PLAN.md              task board and deliverables checklist
 │   ├── brief/               the assignment PDF
-│   ├── uml/                 use-case and class diagrams (.drawio + exported PDF)
-│   ├── database/            ER diagram
-│   └── report/              system description and final report
+│   ├── uml/                 use-case + class diagrams (.drawio source, PDF, PNGs)
+│   ├── database/            ER diagram (.drawio, PDF, PNG)
+│   └── report/              UML design doc, system description, project report (.md + .pdf)
+├── tools/
+│   └── package_submission.ps1   builds submission/<index>/ and the zip for Canvas
 └── src/
-    ├── main.cpp             connect → login → role menu
-    ├── core/Config.*        reads config/db.ini
-    ├── db/Database.*        MySQL wrapper (query/execute with ? params, transactions)
-    ├── models/              Person (abstract) → Student, Faculty, AdminStaff; Department …
-    ├── repositories/        Repository<T> CRUD interface + one implementation per table
-    ├── services/            business logic (AuthService, later GradeService, ReportService …)
-    └── ui/                  ConsoleIO helpers + AdminMenu / FacultyMenu / StudentMenu
+    ├── main.cpp             connect -> login -> role menu
+    ├── core/                Config, TextTable, Errors (ValidationError, AccessDeniedError)
+    ├── db/Database.*        MySQL wrapper (query/execute with ? params), RAII Transaction
+    ├── models/              Person (abstract) -> Student, Faculty, AdminStaff; Academic, Grade, Fee, Transcript ...
+    ├── repositories/        Repository<T>, PersonRepository<T>, one repository per table
+    ├── services/            AuthService, RegistrationService, GradeService, FeeService, AuditService
+    ├── reports/             Report (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList
+    └── ui/                  MenuKit, Menu -> Admin/Faculty/StudentMenu, PersonScreen<T> -> Student/Faculty/AdminStaffScreen
 ```
 
 ## 5. Architecture in one minute
@@ -105,14 +115,28 @@ It auto-detects the usual MySQL Installer, XAMPP and Ampps locations. `libmysql.
 
 - **Inheritance / polymorphism:** `Person` is abstract (`getRole()`, `display()`). `Student`, `Faculty` and `AdminStaff` override them. `Menu` is abstract too, and `Menu::forSession()` returns the right subclass for the logged-in role.
 - **Encapsulation:** models expose getters and setters, and validation lives in the setters (e.g. `Person::setEmail`).
-- **Templates / interfaces:** `Repository<T>` defines `create / findById / findAll / update / remove`. `DepartmentRepository` is the worked example to copy.
-- **RAII:** `Database` opens the connection in its constructor and closes it in its destructor. It can't be copied.
+- **Templates / interfaces:** `Repository<T>` defines `create / findById / findAll / update / remove`. `PersonRepository<T>` implements them once for all three person types (persons + subtype row in one transaction); `PersonScreen<T>` does the same for the admin screens.
+- **Template Method:** `Report::generate()` calls each report's `build()`; `Menu::run()` calls each role's `mainItems()`.
+- **RAII:** `Database` opens the connection in its constructor and closes it in its destructor. It can't be copied. `Transaction` rolls back automatically unless `commit()` is called.
 - **Security:** passwords are salted SHA-256, every query uses `?` parameters (SQL-injection safe), and role menus only show allowed actions. Students and faculty can only query rows tied to their own `personId` from the session.
-- **Data integrity:** foreign keys use `ON DELETE RESTRICT`. A course with enrolments can't be deleted; retire it with `is_active = 0`.
+- **Data integrity:** foreign keys use `ON DELETE RESTRICT`. A course with enrolments can't be deleted; retire it with `is_active = 0`. Triggers derive grade letters from scores and stop over-enrolment even for direct SQL edits.
+- **Audit:** logins, grade changes, registrations, payments and record changes go to `audit_log` (Admin menu → Audit log).
 
-## 6. Writing a new feature (example: Course CRUD)
+Reports (transcript, graduating list, fee balances, class list) print on screen and can be saved to `exports/` as `.txt` or `.csv`.
 
-1. `src/models/Course.h`: data class matching the `courses` table.
-2. `src/repositories/CourseRepository.h/.cpp`: copy `DepartmentRepository` and change the SQL.
-3. Add a menu entry in `src/ui/Menus.cpp` (Admin menu → "Manage programmes/courses").
-4. Rebuild. New `.cpp` files are picked up automatically, though you may need to re-run CMake configure.
+## 6. Writing a new feature
+
+1. `src/models/`: add or extend the data class.
+2. `src/repositories/`: copy a repository such as `ProgrammeRepository` and change the SQL.
+3. Put rules and role checks in a service under `src/services/`, taking the `Session`.
+4. Add a `MenuItem` in the right menu (`src/ui/AdminAcademicMenu.cpp`, `FacultyMenu.cpp`, ...). Exceptions thrown inside menu actions are already turned into friendly messages by `ui::guarded()`.
+5. Re-run CMake configure so new `.cpp` files are picked up.
+
+## 7. Packaging the submission
+
+```powershell
+cmake --build --preset release
+powershell -ExecutionPolicy Bypass -File tools\package_submission.ps1 -IndexNumber <your index number>
+```
+
+This creates `submission\<index>\` (UML PDF, ER diagram, source, SQL scripts, reports, ready-to-run exe) and `submission\<index>.zip`, both git-ignored.

@@ -58,6 +58,11 @@ class SqlParam
     SqlParam(double v) : text_(std::to_string(v)) {}
     SqlParam(bool v) : text_(v ? "1" : "0") {}
 
+    /// Optional foreign keys are stored as 0 in the models; this maps 0 to SQL NULL.
+    static SqlParam idOrNull(unsigned int id) { return id == 0 ? SqlParam(nullptr) : SqlParam(id); }
+    /// Optional text columns: an empty string becomes SQL NULL.
+    static SqlParam textOrNull(const std::string& s) { return s.empty() ? SqlParam(nullptr) : SqlParam(s); }
+
     const std::string& text() const { return text_; }
     bool isNull() const { return isNull_; }
     bool isQuoted() const { return quoted_; }
@@ -100,5 +105,60 @@ class Database
 
     MYSQL* conn_ = nullptr;
 };
+
+/**
+ * RAII transaction: starts a transaction in the constructor and rolls it back
+ * in the destructor unless commit() was called. If any statement throws, the
+ * half-finished work is undone automatically.
+ * @code
+ *   Transaction tx(db);
+ *   db.execute("INSERT INTO persons ...");
+ *   db.execute("INSERT INTO students ...");
+ *   tx.commit();
+ * @endcode
+ */
+class Transaction
+{
+  public:
+    explicit Transaction(Database& db) : db_(db) { db_.beginTransaction(); }
+    ~Transaction()
+    {
+        if (!committed_)
+        {
+            try
+            {
+                db_.rollback();
+            }
+            catch (...) // destructors must not throw
+            {
+            }
+        }
+    }
+    Transaction(const Transaction&) = delete;
+    Transaction& operator=(const Transaction&) = delete;
+
+    /// Make the changes permanent.
+    void commit()
+    {
+        db_.commit();
+        committed_ = true;
+    }
+
+  private:
+    Database& db_;
+    bool committed_ = false;
+};
+
+// --- Helpers for reading typed values out of a Row ------------------------------
+/// Column as text ("" for NULL or a missing column).
+std::string colText(const Row& row, const std::string& col);
+/// Column as unsigned int (0 for NULL).
+unsigned int colUInt(const Row& row, const std::string& col);
+/// Column as int (0 for NULL).
+int colInt(const Row& row, const std::string& col);
+/// Column as double (0.0 for NULL).
+double colDouble(const Row& row, const std::string& col);
+/// Column as bool ("1" is true).
+bool colBool(const Row& row, const std::string& col);
 
 } // namespace uarms

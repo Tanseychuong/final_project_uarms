@@ -1,7 +1,8 @@
 #include "models/Person.h"
 
+#include "core/Errors.h"
+
 #include <ostream>
-#include <stdexcept>
 #include <utility>
 
 namespace uarms
@@ -32,8 +33,9 @@ std::string Person::getFullName() const
 
 void Person::setEmail(const std::string& v)
 {
-    if (!v.empty() && v.find('@') == std::string::npos)
-        throw std::invalid_argument("Invalid email address: " + v);
+    const auto at = v.find('@');
+    if (!v.empty() && (at == std::string::npos || at == 0 || v.find('.', at) == std::string::npos))
+        throw ValidationError("Invalid email address: " + v);
     email_ = v;
 }
 
@@ -45,6 +47,18 @@ void Person::display(std::ostream& out) const
         << "Phone       : " << phone_ << '\n'
         << "Gender      : " << gender_ << '\n'
         << "Nationality : " << nationality_ << '\n';
+}
+
+void Person::validate() const
+{
+    if (firstName_.empty())
+        throw ValidationError("First name is required.");
+    if (lastName_.empty())
+        throw ValidationError("Last name is required.");
+    if (email_.empty())
+        throw ValidationError("Email is required.");
+    if (!gender_.empty() && gender_ != "Male" && gender_ != "Female" && gender_ != "Other")
+        throw ValidationError("Gender must be Male, Female or Other.");
 }
 
 std::ostream& operator<<(std::ostream& out, const Person& p)

@@ -33,6 +33,9 @@ class Person
     virtual Role getRole() const = 0;
     /// Prints a human-readable profile (each subclass adds its own fields).
     virtual void display(std::ostream& out) const;
+    /// Checks required fields before saving. Subclasses call the base version first.
+    /// @throws ValidationError naming the first missing/invalid field.
+    virtual void validate() const;
 
     // --- Getters / setters (encapsulation) -------------------------------
     unsigned int getId() const { return id_; }

@@ -141,4 +141,34 @@ std::string Database::serverVersion() const
     return mysql_get_server_info(conn_);
 }
 
+// --- Row helpers -----------------------------------------------------------------
+std::string colText(const Row& row, const std::string& col)
+{
+    auto it = row.find(col);
+    return it == row.end() ? std::string() : it->second;
+}
+
+unsigned int colUInt(const Row& row, const std::string& col)
+{
+    const std::string v = colText(row, col);
+    return v.empty() ? 0u : static_cast<unsigned int>(std::stoul(v));
+}
+
+int colInt(const Row& row, const std::string& col)
+{
+    const std::string v = colText(row, col);
+    return v.empty() ? 0 : std::stoi(v);
+}
+
+double colDouble(const Row& row, const std::string& col)
+{
+    const std::string v = colText(row, col);
+    return v.empty() ? 0.0 : std::stod(v);
+}
+
+bool colBool(const Row& row, const std::string& col)
+{
+    return colText(row, col) == "1";
+}
+
 } // namespace uarms
