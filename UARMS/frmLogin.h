@@ -50,134 +50,140 @@ namespace UARMS {
 #pragma region Windows Form Designer generated code
 		void InitializeComponent(void)
 		{
-			this->lblTitle = (gcnew System::Windows::Forms::Label());
-			this->lblSubtitle = (gcnew System::Windows::Forms::Label());
-			this->label1 = (gcnew System::Windows::Forms::Label());
-			this->label2 = (gcnew System::Windows::Forms::Label());
-			this->txtUsername = (gcnew System::Windows::Forms::TextBox());
-			this->txtPassword = (gcnew System::Windows::Forms::TextBox());
-			this->btnLogin = (gcnew System::Windows::Forms::Button());
-			this->btnCancel = (gcnew System::Windows::Forms::Button());
-			this->lblHint = (gcnew System::Windows::Forms::Label());
-			this->SuspendLayout();
-			//
-			// lblTitle
-			//
-			this->lblTitle->AutoSize = true;
-			this->lblTitle->Font = (gcnew System::Drawing::Font(L"Segoe UI", 20, System::Drawing::FontStyle::Bold));
-			this->lblTitle->ForeColor = System::Drawing::Color::Maroon;
-			this->lblTitle->Location = System::Drawing::Point(36, 22);
-			this->lblTitle->Name = L"lblTitle";
-			this->lblTitle->Size = System::Drawing::Size(116, 46);
-			this->lblTitle->TabIndex = 0;
-			this->lblTitle->Text = L"UARMS";
-			//
-			// lblSubtitle
-			//
-			this->lblSubtitle->AutoSize = true;
-			this->lblSubtitle->ForeColor = System::Drawing::Color::DimGray;
-			this->lblSubtitle->Location = System::Drawing::Point(40, 70);
-			this->lblSubtitle->Name = L"lblSubtitle";
-			this->lblSubtitle->Size = System::Drawing::Size(352, 23);
-			this->lblSubtitle->TabIndex = 1;
-			this->lblSubtitle->Text = L"University Academic Record Management System";
-			//
-			// label1
-			//
-			this->label1->AutoSize = true;
-			this->label1->Location = System::Drawing::Point(40, 117);
-			this->label1->Name = L"label1";
-			this->label1->Size = System::Drawing::Size(91, 23);
-			this->label1->TabIndex = 2;
-			this->label1->Text = L"Username:";
-			//
-			// txtUsername
-			//
-			this->txtUsername->Location = System::Drawing::Point(150, 114);
-			this->txtUsername->Name = L"txtUsername";
-			this->txtUsername->Size = System::Drawing::Size(250, 30);
-			this->txtUsername->TabIndex = 3;
-			//
-			// label2
-			//
-			this->label2->AutoSize = true;
-			this->label2->Location = System::Drawing::Point(40, 160);
-			this->label2->Name = L"label2";
-			this->label2->Size = System::Drawing::Size(84, 23);
-			this->label2->TabIndex = 4;
-			this->label2->Text = L"Password:";
-			//
-			// txtPassword
-			//
-			this->txtPassword->Location = System::Drawing::Point(150, 157);
-			this->txtPassword->Name = L"txtPassword";
-			this->txtPassword->Size = System::Drawing::Size(250, 30);
-			this->txtPassword->TabIndex = 5;
-			this->txtPassword->UseSystemPasswordChar = true;
-			//
-			// btnLogin
-			//
-			this->btnLogin->BackColor = System::Drawing::Color::Maroon;
-			this->btnLogin->FlatStyle = System::Windows::Forms::FlatStyle::Flat;
-			this->btnLogin->ForeColor = System::Drawing::Color::White;
-			this->btnLogin->Location = System::Drawing::Point(150, 205);
-			this->btnLogin->Name = L"btnLogin";
-			this->btnLogin->Size = System::Drawing::Size(120, 38);
-			this->btnLogin->TabIndex = 6;
-			this->btnLogin->Text = L"Login";
-			this->btnLogin->UseVisualStyleBackColor = false;
-			this->btnLogin->Click += gcnew System::EventHandler(this, &frmLogin::btnLogin_Click);
-			//
-			// btnCancel
-			//
-			this->btnCancel->BackColor = System::Drawing::Color::White;
-			this->btnCancel->DialogResult = System::Windows::Forms::DialogResult::Cancel;
-			this->btnCancel->Location = System::Drawing::Point(280, 205);
-			this->btnCancel->Name = L"btnCancel";
-			this->btnCancel->Size = System::Drawing::Size(120, 38);
-			this->btnCancel->TabIndex = 7;
-			this->btnCancel->Text = L"Cancel";
-			this->btnCancel->UseVisualStyleBackColor = false;
-			this->btnCancel->Click += gcnew System::EventHandler(this, &frmLogin::btnCancel_Click);
-			//
-			// lblHint
-			//
-			this->lblHint->AutoSize = true;
-			this->lblHint->ForeColor = System::Drawing::Color::Gray;
-			this->lblHint->Location = System::Drawing::Point(150, 258);
-			this->lblHint->Name = L"lblHint";
-			this->lblHint->Size = System::Drawing::Size(205, 23);
-			this->lblHint->TabIndex = 8;
-			this->lblHint->Text = L"Demo login: admin / admin123";
-			//
-			// frmLogin
-			//
-			this->AcceptButton = this->btnLogin;
-			this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
-			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
-			this->BackColor = System::Drawing::Color::White;
-			this->CancelButton = this->btnCancel;
-			this->ClientSize = System::Drawing::Size(450, 300);
-			this->Controls->Add(this->lblHint);
-			this->Controls->Add(this->btnCancel);
-			this->Controls->Add(this->btnLogin);
-			this->Controls->Add(this->txtPassword);
-			this->Controls->Add(this->label2);
-			this->Controls->Add(this->txtUsername);
-			this->Controls->Add(this->label1);
-			this->Controls->Add(this->lblSubtitle);
-			this->Controls->Add(this->lblTitle);
-			this->Font = (gcnew System::Drawing::Font(L"Segoe UI", 10));
-			this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedDialog;
-			this->MaximizeBox = false;
-			this->MinimizeBox = false;
-			this->Name = L"frmLogin";
-			this->StartPosition = System::Windows::Forms::FormStartPosition::CenterScreen;
-			this->Text = L"UARMS - Sign In";
-			this->ResumeLayout(false);
-			this->PerformLayout();
-
-		}
+            this->lblTitle = (gcnew System::Windows::Forms::Label());
+            this->lblSubtitle = (gcnew System::Windows::Forms::Label());
+            this->label1 = (gcnew System::Windows::Forms::Label());
+            this->label2 = (gcnew System::Windows::Forms::Label());
+            this->txtUsername = (gcnew System::Windows::Forms::TextBox());
+            this->txtPassword = (gcnew System::Windows::Forms::TextBox());
+            this->btnLogin = (gcnew System::Windows::Forms::Button());
+            this->btnCancel = (gcnew System::Windows::Forms::Button());
+            this->lblHint = (gcnew System::Windows::Forms::Label());
+            this->SuspendLayout();
+            //
+            // lblTitle
+            //
+            this->lblTitle->AutoSize = true;
+            this->lblTitle->Font =
+                (gcnew System::Drawing::Font(L"Segoe UI", 20, System::Drawing::FontStyle::Bold));
+            this->lblTitle->ForeColor = System::Drawing::Color::Maroon;
+            this->lblTitle->Location = System::Drawing::Point(177, 9);
+            this->lblTitle->Name = L"lblTitle";
+            this->lblTitle->Size = System::Drawing::Size(142, 46);
+            this->lblTitle->TabIndex = 0;
+            this->lblTitle->Text = L"UARMS";
+            //
+            // lblSubtitle
+            //
+            this->lblSubtitle->AutoSize = true;
+            this->lblSubtitle->ForeColor = System::Drawing::Color::DimGray;
+            this->lblSubtitle->Location = System::Drawing::Point(40, 70);
+            this->lblSubtitle->Name = L"lblSubtitle";
+            this->lblSubtitle->Size = System::Drawing::Size(387, 23);
+            this->lblSubtitle->TabIndex = 1;
+            this->lblSubtitle->Text = L"University Academic Record Management System";
+            //
+            // label1
+            //
+            this->label1->AutoSize = true;
+            this->label1->Location = System::Drawing::Point(40, 117);
+            this->label1->Name = L"label1";
+            this->label1->Size = System::Drawing::Size(91, 23);
+            this->label1->TabIndex = 2;
+            this->label1->Text = L"Username:";
+            //
+            // label2
+            //
+            this->label2->AutoSize = true;
+            this->label2->Location = System::Drawing::Point(40, 160);
+            this->label2->Name = L"label2";
+            this->label2->Size = System::Drawing::Size(84, 23);
+            this->label2->TabIndex = 4;
+            this->label2->Text = L"Password:";
+            //
+            // txtUsername
+            //
+            this->txtUsername->ForeColor = System::Drawing::SystemColors::ScrollBar;
+            this->txtUsername->Location = System::Drawing::Point(150, 114);
+            this->txtUsername->Name = L"txtUsername";
+            this->txtUsername->Size = System::Drawing::Size(250, 30);
+            this->txtUsername->TabIndex = 3;
+            this->txtUsername->Text = L"Type username here";
+            //
+            // txtPassword
+            //
+            this->txtPassword->ForeColor = System::Drawing::SystemColors::ScrollBar;
+            this->txtPassword->Location = System::Drawing::Point(150, 157);
+            this->txtPassword->Multiline = true;
+            this->txtPassword->Name = L"txtPassword";
+            this->txtPassword->PasswordChar = '*';
+            this->txtPassword->Size = System::Drawing::Size(250, 30);
+            this->txtPassword->TabIndex = 5;
+            this->txtPassword->Text = L"Type your password here";
+            this->txtPassword->UseSystemPasswordChar = true;
+            //
+            // btnLogin
+            //
+            this->btnLogin->BackColor = System::Drawing::Color::Maroon;
+            this->btnLogin->FlatStyle = System::Windows::Forms::FlatStyle::Flat;
+            this->btnLogin->ForeColor = System::Drawing::Color::White;
+            this->btnLogin->Location = System::Drawing::Point(150, 205);
+            this->btnLogin->Name = L"btnLogin";
+            this->btnLogin->Size = System::Drawing::Size(120, 38);
+            this->btnLogin->TabIndex = 6;
+            this->btnLogin->Text = L"Login";
+            this->btnLogin->UseVisualStyleBackColor = false;
+            this->btnLogin->Click += gcnew System::EventHandler(this, &frmLogin::btnLogin_Click);
+            //
+            // btnCancel
+            //
+            this->btnCancel->BackColor = System::Drawing::Color::White;
+            this->btnCancel->DialogResult = System::Windows::Forms::DialogResult::Cancel;
+            this->btnCancel->Location = System::Drawing::Point(280, 205);
+            this->btnCancel->Name = L"btnCancel";
+            this->btnCancel->Size = System::Drawing::Size(120, 38);
+            this->btnCancel->TabIndex = 7;
+            this->btnCancel->Text = L"Cancel";
+            this->btnCancel->UseVisualStyleBackColor = false;
+            this->btnCancel->Click += gcnew System::EventHandler(this, &frmLogin::btnCancel_Click);
+            //
+            // lblHint
+            //
+            this->lblHint->AutoSize = true;
+            this->lblHint->ForeColor = System::Drawing::Color::Gray;
+            this->lblHint->Location = System::Drawing::Point(150, 258);
+            this->lblHint->Name = L"lblHint";
+            this->lblHint->Size = System::Drawing::Size(248, 23);
+            this->lblHint->TabIndex = 8;
+            this->lblHint->Text = L"Demo login: admin / admin123";
+            //
+            // frmLogin
+            //
+            this->AcceptButton = this->btnLogin;
+            this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
+            this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
+            this->BackColor = System::Drawing::Color::White;
+            this->CancelButton = this->btnCancel;
+            this->ClientSize = System::Drawing::Size(511, 300);
+            this->Controls->Add(this->lblHint);
+            this->Controls->Add(this->btnCancel);
+            this->Controls->Add(this->btnLogin);
+            this->Controls->Add(this->txtPassword);
+            this->Controls->Add(this->label2);
+            this->Controls->Add(this->txtUsername);
+            this->Controls->Add(this->label1);
+            this->Controls->Add(this->lblSubtitle);
+            this->Controls->Add(this->lblTitle);
+            this->Font = (gcnew System::Drawing::Font(L"Segoe UI", 10));
+            this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedDialog;
+            this->MaximizeBox = false;
+            this->MinimizeBox = false;
+            this->Name = L"frmLogin";
+            this->StartPosition = System::Windows::Forms::FormStartPosition::CenterScreen;
+            this->Text = L"UARMS - Sign In";
+            this->ResumeLayout(false);
+            this->PerformLayout();
+        }
 #pragma endregion
 
 	private: System::Void btnCancel_Click(System::Object^ sender, System::EventArgs^ e) {
