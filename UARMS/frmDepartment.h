@@ -1,4 +1,5 @@
 #pragma once
+#include "Placeholder.h"
 #include "User.h"
 #include "Db.h"
 
@@ -25,6 +26,9 @@ namespace UARMS {
 		frmDepartment(User^ user)
 		{
 			InitializeComponent();
+			Placeholder::Set(txtCode, L"e.g. CS");
+			Placeholder::Set(txtDepartment, L"Type the department name");
+			Placeholder::Set(txtFind, L"Department ID");
 			this->user = user;
 			LoadData();   // populate the DataGridView when the form opens
 		}
@@ -57,188 +61,192 @@ namespace UARMS {
 #pragma region Windows Form Designer generated code
 		void InitializeComponent(void)
 		{
-			this->label1 = (gcnew System::Windows::Forms::Label());
-			this->txtCode = (gcnew System::Windows::Forms::TextBox());
-			this->label3 = (gcnew System::Windows::Forms::Label());
-			this->txtDepartment = (gcnew System::Windows::Forms::TextBox());
-			this->btnSave = (gcnew System::Windows::Forms::Button());
-			this->btnUpdate = (gcnew System::Windows::Forms::Button());
-			this->btnDelete = (gcnew System::Windows::Forms::Button());
-			this->btnCancel = (gcnew System::Windows::Forms::Button());
-			this->panel1 = (gcnew System::Windows::Forms::Panel());
-			this->dataGridView1 = (gcnew System::Windows::Forms::DataGridView());
-			this->label2 = (gcnew System::Windows::Forms::Label());
-			this->txtFind = (gcnew System::Windows::Forms::TextBox());
-			this->btnFind = (gcnew System::Windows::Forms::Button());
-			this->panel1->SuspendLayout();
-			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dataGridView1))->BeginInit();
-			this->SuspendLayout();
-			//
-			// label1
-			//
-			this->label1->AutoSize = true;
-			this->label1->Location = System::Drawing::Point(30, 28);
-			this->label1->Name = L"label1";
-			this->label1->Size = System::Drawing::Size(50, 23);
-			this->label1->TabIndex = 0;
-			this->label1->Text = L"Code:";
-			//
-			// txtCode
-			//
-			this->txtCode->CharacterCasing = System::Windows::Forms::CharacterCasing::Upper;
-			this->txtCode->Location = System::Drawing::Point(150, 25);
-			this->txtCode->MaxLength = 10;
-			this->txtCode->Name = L"txtCode";
-			this->txtCode->Size = System::Drawing::Size(120, 30);
-			this->txtCode->TabIndex = 1;
-			//
-			// label3
-			//
-			this->label3->AutoSize = true;
-			this->label3->Location = System::Drawing::Point(30, 68);
-			this->label3->Name = L"label3";
-			this->label3->Size = System::Drawing::Size(105, 23);
-			this->label3->TabIndex = 2;
-			this->label3->Text = L"Department:";
-			//
-			// txtDepartment
-			//
-			this->txtDepartment->Location = System::Drawing::Point(150, 65);
-			this->txtDepartment->MaxLength = 100;
-			this->txtDepartment->Name = L"txtDepartment";
-			this->txtDepartment->Size = System::Drawing::Size(520, 30);
-			this->txtDepartment->TabIndex = 3;
-			//
-			// btnSave
-			//
-			this->btnSave->BackColor = System::Drawing::Color::White;
-			this->btnSave->Location = System::Drawing::Point(150, 110);
-			this->btnSave->Name = L"btnSave";
-			this->btnSave->Size = System::Drawing::Size(110, 34);
-			this->btnSave->TabIndex = 4;
-			this->btnSave->Text = L"Save";
-			this->btnSave->UseVisualStyleBackColor = false;
-			this->btnSave->Click += gcnew System::EventHandler(this, &frmDepartment::btnSave_Click);
-			//
-			// btnUpdate
-			//
-			this->btnUpdate->BackColor = System::Drawing::Color::White;
-			this->btnUpdate->Location = System::Drawing::Point(287, 110);
-			this->btnUpdate->Name = L"btnUpdate";
-			this->btnUpdate->Size = System::Drawing::Size(110, 34);
-			this->btnUpdate->TabIndex = 5;
-			this->btnUpdate->Text = L"Update";
-			this->btnUpdate->UseVisualStyleBackColor = false;
-			this->btnUpdate->Click += gcnew System::EventHandler(this, &frmDepartment::btnUpdate_Click);
-			//
-			// btnDelete
-			//
-			this->btnDelete->BackColor = System::Drawing::Color::White;
-			this->btnDelete->Location = System::Drawing::Point(424, 110);
-			this->btnDelete->Name = L"btnDelete";
-			this->btnDelete->Size = System::Drawing::Size(110, 34);
-			this->btnDelete->TabIndex = 6;
-			this->btnDelete->Text = L"Delete";
-			this->btnDelete->UseVisualStyleBackColor = false;
-			this->btnDelete->Click += gcnew System::EventHandler(this, &frmDepartment::btnDelete_Click);
-			//
-			// btnCancel
-			//
-			this->btnCancel->BackColor = System::Drawing::Color::White;
-			this->btnCancel->Location = System::Drawing::Point(560, 110);
-			this->btnCancel->Name = L"btnCancel";
-			this->btnCancel->Size = System::Drawing::Size(110, 34);
-			this->btnCancel->TabIndex = 7;
-			this->btnCancel->Text = L"Close";
-			this->btnCancel->UseVisualStyleBackColor = false;
-			this->btnCancel->Click += gcnew System::EventHandler(this, &frmDepartment::btnCancel_Click);
-			//
-			// panel1
-			//
-			this->panel1->BorderStyle = System::Windows::Forms::BorderStyle::FixedSingle;
-			this->panel1->Controls->Add(this->dataGridView1);
-			this->panel1->Location = System::Drawing::Point(30, 160);
-			this->panel1->Name = L"panel1";
-			this->panel1->Padding = System::Windows::Forms::Padding(4);
-			this->panel1->Size = System::Drawing::Size(740, 270);
-			this->panel1->TabIndex = 8;
-			//
-			// dataGridView1
-			//
-			this->dataGridView1->AllowUserToAddRows = false;
-			this->dataGridView1->AllowUserToDeleteRows = false;
-			this->dataGridView1->AutoSizeColumnsMode = System::Windows::Forms::DataGridViewAutoSizeColumnsMode::Fill;
-			this->dataGridView1->BackgroundColor = System::Drawing::Color::White;
-			this->dataGridView1->ColumnHeadersHeightSizeMode = System::Windows::Forms::DataGridViewColumnHeadersHeightSizeMode::AutoSize;
-			this->dataGridView1->Dock = System::Windows::Forms::DockStyle::Fill;
-			this->dataGridView1->Location = System::Drawing::Point(4, 4);
-			this->dataGridView1->MultiSelect = false;
-			this->dataGridView1->Name = L"dataGridView1";
-			this->dataGridView1->ReadOnly = true;
-			this->dataGridView1->RowHeadersVisible = false;
-			this->dataGridView1->SelectionMode = System::Windows::Forms::DataGridViewSelectionMode::FullRowSelect;
-			this->dataGridView1->Size = System::Drawing::Size(730, 260);
-			this->dataGridView1->TabIndex = 0;
-			this->dataGridView1->CellClick += gcnew System::Windows::Forms::DataGridViewCellEventHandler(this, &frmDepartment::dataGridView1_CellClick);
-			//
-			// label2
-			//
-			this->label2->AutoSize = true;
-			this->label2->Location = System::Drawing::Point(380, 450);
-			this->label2->Name = L"label2";
-			this->label2->Size = System::Drawing::Size(128, 23);
-			this->label2->TabIndex = 9;
-			this->label2->Text = L"Department ID:";
-			//
-			// txtFind
-			//
-			this->txtFind->Location = System::Drawing::Point(515, 447);
-			this->txtFind->Name = L"txtFind";
-			this->txtFind->Size = System::Drawing::Size(120, 30);
-			this->txtFind->TabIndex = 10;
-			//
-			// btnFind
-			//
-			this->btnFind->BackColor = System::Drawing::Color::White;
-			this->btnFind->Location = System::Drawing::Point(650, 444);
-			this->btnFind->Name = L"btnFind";
-			this->btnFind->Size = System::Drawing::Size(120, 34);
-			this->btnFind->TabIndex = 11;
-			this->btnFind->Text = L"Find";
-			this->btnFind->UseVisualStyleBackColor = false;
-			this->btnFind->Click += gcnew System::EventHandler(this, &frmDepartment::btnFind_Click);
-			//
-			// frmDepartment
-			//
-			this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
-			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
-			this->BackColor = System::Drawing::Color::WhiteSmoke;
-			this->ClientSize = System::Drawing::Size(800, 500);
-			this->Controls->Add(this->btnFind);
-			this->Controls->Add(this->txtFind);
-			this->Controls->Add(this->label2);
-			this->Controls->Add(this->panel1);
-			this->Controls->Add(this->btnCancel);
-			this->Controls->Add(this->btnDelete);
-			this->Controls->Add(this->btnUpdate);
-			this->Controls->Add(this->btnSave);
-			this->Controls->Add(this->txtDepartment);
-			this->Controls->Add(this->label3);
-			this->Controls->Add(this->txtCode);
-			this->Controls->Add(this->label1);
-			this->Font = (gcnew System::Drawing::Font(L"Segoe UI", 10));
-			this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedDialog;
-			this->MaximizeBox = false;
-			this->MinimizeBox = false;
-			this->Name = L"frmDepartment";
-			this->StartPosition = System::Windows::Forms::FormStartPosition::CenterParent;
-			this->Text = L"Departments";
-			this->panel1->ResumeLayout(false);
-			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dataGridView1))->EndInit();
-			this->ResumeLayout(false);
-			this->PerformLayout();
-
-		}
+            this->label1 = (gcnew System::Windows::Forms::Label());
+            this->txtCode = (gcnew System::Windows::Forms::TextBox());
+            this->label3 = (gcnew System::Windows::Forms::Label());
+            this->txtDepartment = (gcnew System::Windows::Forms::TextBox());
+            this->btnSave = (gcnew System::Windows::Forms::Button());
+            this->btnUpdate = (gcnew System::Windows::Forms::Button());
+            this->btnDelete = (gcnew System::Windows::Forms::Button());
+            this->btnCancel = (gcnew System::Windows::Forms::Button());
+            this->panel1 = (gcnew System::Windows::Forms::Panel());
+            this->dataGridView1 = (gcnew System::Windows::Forms::DataGridView());
+            this->label2 = (gcnew System::Windows::Forms::Label());
+            this->txtFind = (gcnew System::Windows::Forms::TextBox());
+            this->btnFind = (gcnew System::Windows::Forms::Button());
+            this->panel1->SuspendLayout();
+            (cli::safe_cast<System::ComponentModel::ISupportInitialize ^>(this->dataGridView1))->BeginInit();
+            this->SuspendLayout();
+            //
+            // label1
+            //
+            this->label1->AutoSize = true;
+            this->label1->Location = System::Drawing::Point(30, 28);
+            this->label1->Name = L"label1";
+            this->label1->Size = System::Drawing::Size(54, 23);
+            this->label1->TabIndex = 0;
+            this->label1->Text = L"Code:";
+            //
+            // txtCode
+            //
+            this->txtCode->CharacterCasing = System::Windows::Forms::CharacterCasing::Upper;
+            this->txtCode->Location = System::Drawing::Point(150, 25);
+            this->txtCode->MaxLength = 10;
+            this->txtCode->Name = L"txtCode";
+            this->txtCode->Size = System::Drawing::Size(120, 30);
+            this->txtCode->TabIndex = 1;
+            //
+            // label3
+            //
+            this->label3->AutoSize = true;
+            this->label3->Location = System::Drawing::Point(30, 68);
+            this->label3->Name = L"label3";
+            this->label3->Size = System::Drawing::Size(106, 23);
+            this->label3->TabIndex = 2;
+            this->label3->Text = L"Department:";
+            //
+            // txtDepartment
+            //
+            this->txtDepartment->Location = System::Drawing::Point(150, 65);
+            this->txtDepartment->MaxLength = 100;
+            this->txtDepartment->Name = L"txtDepartment";
+            this->txtDepartment->Size = System::Drawing::Size(520, 30);
+            this->txtDepartment->TabIndex = 3;
+            //
+            // btnSave
+            //
+            this->btnSave->BackColor = System::Drawing::Color::White;
+            this->btnSave->Location = System::Drawing::Point(150, 110);
+            this->btnSave->Name = L"btnSave";
+            this->btnSave->Size = System::Drawing::Size(110, 34);
+            this->btnSave->TabIndex = 4;
+            this->btnSave->Text = L"Save";
+            this->btnSave->UseVisualStyleBackColor = false;
+            this->btnSave->Click += gcnew System::EventHandler(this, &frmDepartment::btnSave_Click);
+            //
+            // btnUpdate
+            //
+            this->btnUpdate->BackColor = System::Drawing::Color::White;
+            this->btnUpdate->Location = System::Drawing::Point(287, 110);
+            this->btnUpdate->Name = L"btnUpdate";
+            this->btnUpdate->Size = System::Drawing::Size(110, 34);
+            this->btnUpdate->TabIndex = 5;
+            this->btnUpdate->Text = L"Update";
+            this->btnUpdate->UseVisualStyleBackColor = false;
+            this->btnUpdate->Click += gcnew System::EventHandler(this, &frmDepartment::btnUpdate_Click);
+            //
+            // btnDelete
+            //
+            this->btnDelete->BackColor = System::Drawing::Color::White;
+            this->btnDelete->Location = System::Drawing::Point(424, 110);
+            this->btnDelete->Name = L"btnDelete";
+            this->btnDelete->Size = System::Drawing::Size(110, 34);
+            this->btnDelete->TabIndex = 6;
+            this->btnDelete->Text = L"Delete";
+            this->btnDelete->UseVisualStyleBackColor = false;
+            this->btnDelete->Click += gcnew System::EventHandler(this, &frmDepartment::btnDelete_Click);
+            //
+            // btnCancel
+            //
+            this->btnCancel->BackColor = System::Drawing::Color::White;
+            this->btnCancel->Location = System::Drawing::Point(560, 110);
+            this->btnCancel->Name = L"btnCancel";
+            this->btnCancel->Size = System::Drawing::Size(110, 34);
+            this->btnCancel->TabIndex = 7;
+            this->btnCancel->Text = L"Close";
+            this->btnCancel->UseVisualStyleBackColor = false;
+            this->btnCancel->Click += gcnew System::EventHandler(this, &frmDepartment::btnCancel_Click);
+            //
+            // panel1
+            //
+            this->panel1->BorderStyle = System::Windows::Forms::BorderStyle::FixedSingle;
+            this->panel1->Controls->Add(this->dataGridView1);
+            this->panel1->Location = System::Drawing::Point(30, 160);
+            this->panel1->Name = L"panel1";
+            this->panel1->Padding = System::Windows::Forms::Padding(4);
+            this->panel1->Size = System::Drawing::Size(740, 270);
+            this->panel1->TabIndex = 8;
+            //
+            // dataGridView1
+            //
+            this->dataGridView1->AllowUserToAddRows = false;
+            this->dataGridView1->AllowUserToDeleteRows = false;
+            this->dataGridView1->AutoSizeColumnsMode =
+                System::Windows::Forms::DataGridViewAutoSizeColumnsMode::Fill;
+            this->dataGridView1->BackgroundColor = System::Drawing::Color::White;
+            this->dataGridView1->ColumnHeadersHeightSizeMode =
+                System::Windows::Forms::DataGridViewColumnHeadersHeightSizeMode::AutoSize;
+            this->dataGridView1->Dock = System::Windows::Forms::DockStyle::Fill;
+            this->dataGridView1->Location = System::Drawing::Point(4, 4);
+            this->dataGridView1->MultiSelect = false;
+            this->dataGridView1->Name = L"dataGridView1";
+            this->dataGridView1->ReadOnly = true;
+            this->dataGridView1->RowHeadersVisible = false;
+            this->dataGridView1->RowHeadersWidth = 51;
+            this->dataGridView1->SelectionMode =
+                System::Windows::Forms::DataGridViewSelectionMode::FullRowSelect;
+            this->dataGridView1->Size = System::Drawing::Size(730, 260);
+            this->dataGridView1->TabIndex = 0;
+            this->dataGridView1->CellClick += gcnew System::Windows::Forms::DataGridViewCellEventHandler(
+                this, &frmDepartment::dataGridView1_CellClick);
+            //
+            // label2
+            //
+            this->label2->AutoSize = true;
+            this->label2->Location = System::Drawing::Point(380, 450);
+            this->label2->Name = L"label2";
+            this->label2->Size = System::Drawing::Size(128, 23);
+            this->label2->TabIndex = 9;
+            this->label2->Text = L"Department ID:";
+            //
+            // txtFind
+            //
+            this->txtFind->Location = System::Drawing::Point(515, 447);
+            this->txtFind->Name = L"txtFind";
+            this->txtFind->Size = System::Drawing::Size(120, 30);
+            this->txtFind->TabIndex = 10;
+            //
+            // btnFind
+            //
+            this->btnFind->BackColor = System::Drawing::Color::White;
+            this->btnFind->Location = System::Drawing::Point(650, 444);
+            this->btnFind->Name = L"btnFind";
+            this->btnFind->Size = System::Drawing::Size(120, 34);
+            this->btnFind->TabIndex = 11;
+            this->btnFind->Text = L"Find";
+            this->btnFind->UseVisualStyleBackColor = false;
+            this->btnFind->Click += gcnew System::EventHandler(this, &frmDepartment::btnFind_Click);
+            //
+            // frmDepartment
+            //
+            this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
+            this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
+            this->BackColor = System::Drawing::Color::WhiteSmoke;
+            this->ClientSize = System::Drawing::Size(800, 500);
+            this->Controls->Add(this->btnFind);
+            this->Controls->Add(this->txtFind);
+            this->Controls->Add(this->label2);
+            this->Controls->Add(this->panel1);
+            this->Controls->Add(this->btnCancel);
+            this->Controls->Add(this->btnDelete);
+            this->Controls->Add(this->btnUpdate);
+            this->Controls->Add(this->btnSave);
+            this->Controls->Add(this->txtDepartment);
+            this->Controls->Add(this->label3);
+            this->Controls->Add(this->txtCode);
+            this->Controls->Add(this->label1);
+            this->Font = (gcnew System::Drawing::Font(L"Segoe UI", 10));
+            this->FormBorderStyle = System::Windows::Forms::FormBorderStyle::FixedDialog;
+            this->MaximizeBox = false;
+            this->MinimizeBox = false;
+            this->Name = L"frmDepartment";
+            this->StartPosition = System::Windows::Forms::FormStartPosition::CenterParent;
+            this->Text = L"Departments";
+            this->panel1->ResumeLayout(false);
+            (cli::safe_cast<System::ComponentModel::ISupportInitialize ^>(this->dataGridView1))->EndInit();
+            this->ResumeLayout(false);
+            this->PerformLayout();
+        }
 #pragma endregion
 
 	// Load the departments table into the DataGridView

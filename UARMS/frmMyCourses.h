@@ -2,6 +2,8 @@
 #include "User.h"
 #include "Db.h"
 #include "GridExport.h"
+#include "Placeholder.h"
+#include "CourseRules.h"
 
 namespace UARMS {
 
@@ -14,8 +16,9 @@ namespace UARMS {
 	using namespace MySql::Data::MySqlClient;
 
 	/// <summary>
-	/// Faculty: the course offerings I teach (top) and the class list of the selected offering (bottom).
-	/// Only offerings where faculty_id = the logged-in lecturer are shown.
+	/// Faculty: the course offerings I teach (top) and the class list of the selected offering (bottom),
+	/// with grade entry for the selected student. Only the lecturer's own offerings are shown.
+	/// Admin: the same for every offering (the Registry can view and grade any class).
 	/// </summary>
 	public ref class frmMyCourses : public System::Windows::Forms::Form
 	{
@@ -26,6 +29,11 @@ namespace UARMS {
 		{
 			InitializeComponent();
 			this->user = user;
+			Placeholder::Set(txtScore, L"0 - 100");
+			if (user->IsAdmin) {
+				this->Text = L"All Courses && Class Lists";
+				label1->Text = L"All course offerings (click one to see the class list)";
+			}
 			LoadOfferings();
 		}
 
@@ -43,6 +51,9 @@ namespace UARMS {
 	private: System::Windows::Forms::DataGridView^ dgvStudents;
 	private: System::Windows::Forms::Button^ btnExport;
 	private: System::Windows::Forms::Button^ btnClose;
+	private: System::Windows::Forms::Label^ lblScore;
+	private: System::Windows::Forms::TextBox^ txtScore;
+	private: System::Windows::Forms::Button^ btnSaveGrade;
 
 	private:
 		System::ComponentModel::Container ^components;
@@ -56,6 +67,9 @@ namespace UARMS {
 			this->dgvStudents = (gcnew System::Windows::Forms::DataGridView());
 			this->btnExport = (gcnew System::Windows::Forms::Button());
 			this->btnClose = (gcnew System::Windows::Forms::Button());
+			this->lblScore = (gcnew System::Windows::Forms::Label());
+			this->txtScore = (gcnew System::Windows::Forms::TextBox());
+			this->btnSaveGrade = (gcnew System::Windows::Forms::Button());
 			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dgvOfferings))->BeginInit();
 			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dgvStudents))->BeginInit();
 			this->SuspendLayout();
@@ -134,12 +148,43 @@ namespace UARMS {
 			this->btnClose->UseVisualStyleBackColor = false;
 			this->btnClose->Click += gcnew System::EventHandler(this, &frmMyCourses::btnClose_Click);
 			//
+			// lblScore
+			//
+			this->lblScore->AutoSize = true;
+			this->lblScore->Location = System::Drawing::Point(30, 518);
+			this->lblScore->Name = L"lblScore";
+			this->lblScore->Size = System::Drawing::Size(193, 23);
+			this->lblScore->TabIndex = 6;
+			this->lblScore->Text = L"Score for selected student:";
+			//
+			// txtScore
+			//
+			this->txtScore->Location = System::Drawing::Point(240, 514);
+			this->txtScore->MaxLength = 6;
+			this->txtScore->Name = L"txtScore";
+			this->txtScore->Size = System::Drawing::Size(100, 30);
+			this->txtScore->TabIndex = 7;
+			//
+			// btnSaveGrade
+			//
+			this->btnSaveGrade->BackColor = System::Drawing::Color::White;
+			this->btnSaveGrade->Location = System::Drawing::Point(350, 512);
+			this->btnSaveGrade->Name = L"btnSaveGrade";
+			this->btnSaveGrade->Size = System::Drawing::Size(130, 34);
+			this->btnSaveGrade->TabIndex = 8;
+			this->btnSaveGrade->Text = L"Save Grade";
+			this->btnSaveGrade->UseVisualStyleBackColor = false;
+			this->btnSaveGrade->Click += gcnew System::EventHandler(this, &frmMyCourses::btnSaveGrade_Click);
+			//
 			// frmMyCourses
 			//
 			this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
 			this->BackColor = System::Drawing::Color::WhiteSmoke;
 			this->ClientSize = System::Drawing::Size(900, 565);
+			this->Controls->Add(this->btnSaveGrade);
+			this->Controls->Add(this->txtScore);
+			this->Controls->Add(this->lblScore);
 			this->Controls->Add(this->btnClose);
 			this->Controls->Add(this->btnExport);
 			this->Controls->Add(this->dgvStudents);
@@ -165,17 +210,20 @@ namespace UARMS {
 		try {
 			MySqlCommand^ cmd = gcnew MySqlCommand(
 				"SELECT o.offering_id, c.code AS 'Code', c.title AS 'Course', s.academic_year AS 'Year', s.term AS 'Semester', "
-				"       o.section AS 'Section', "
+				"       o.section AS 'Section', IFNULL(CONCAT(p.first_name, ' ', p.last_name), 'TBA') AS 'Lecturer', "
 				"       (SELECT COUNT(*) FROM enrollments e WHERE e.offering_id = o.offering_id AND e.status <> 'Dropped') AS 'Enrolled', "
 				"       o.capacity AS 'Capacity' "
 				"FROM course_offerings o "
 				"JOIN courses c ON c.course_id = o.course_id "
 				"JOIN semesters s ON s.semester_id = o.semester_id "
-				"WHERE o.faculty_id = @me ORDER BY s.start_date DESC, c.code");
+				"LEFT JOIN persons p ON p.person_id = o.faculty_id "
+				"WHERE @isAdmin = 1 OR o.faculty_id = @me ORDER BY s.start_date DESC, c.code");
+			cmd->Parameters->AddWithValue("@isAdmin", user->IsAdmin ? 1 : 0);
 			cmd->Parameters->AddWithValue("@me", user->PersonId);
 			dgvOfferings->DataSource = Db::Fill(cmd);
 			dgvOfferings->Columns["offering_id"]->Visible = false;
 			dgvOfferings->Columns["Course"]->FillWeight = 250;
+			dgvOfferings->Columns["Lecturer"]->Visible = user->IsAdmin;
 		}
 		catch (Exception^ ex) {
 			MessageBox::Show(Db::FriendlyError(ex), "Database Error", MessageBoxButtons::OK, MessageBoxIcon::Warning);
@@ -184,19 +232,21 @@ namespace UARMS {
 
 	void LoadClassList(int offeringId, String^ courseName) {
 		MySqlCommand^ cmd = gcnew MySqlCommand(
-			"SELECT s.student_number AS 'Student No.', CONCAT(p.first_name, ' ', p.last_name) AS 'Name', "
+			"SELECT e.enrollment_id, s.student_number AS 'Student No.', CONCAT(p.first_name, ' ', p.last_name) AS 'Name', "
 			"       p.email AS 'E-mail', e.status AS 'Status', g.score AS 'Score', g.letter AS 'Grade' "
 			"FROM enrollments e "
 			"JOIN students s ON s.person_id = e.student_id "
 			"JOIN persons p ON p.person_id = s.person_id "
 			"JOIN course_offerings o ON o.offering_id = e.offering_id "
 			"LEFT JOIN grades g ON g.enrollment_id = e.enrollment_id "
-			"WHERE e.offering_id = @offering AND o.faculty_id = @me AND e.status <> 'Dropped' "
+			"WHERE e.offering_id = @offering AND (@isAdmin = 1 OR o.faculty_id = @me) AND e.status <> 'Dropped' "
 			"ORDER BY p.last_name, p.first_name");
 		cmd->Parameters->AddWithValue("@offering", offeringId);
 		cmd->Parameters->AddWithValue("@me", user->PersonId);   // never show another lecturer's class
+		cmd->Parameters->AddWithValue("@isAdmin", user->IsAdmin ? 1 : 0);
 		DataTable^ dt = Db::Fill(cmd);
 		dgvStudents->DataSource = dt;
+		dgvStudents->Columns["enrollment_id"]->Visible = false;
 		lblClassList->Text = "Class list - " + courseName + " (" + dt->Rows->Count + " students)";
 	}
 
@@ -214,6 +264,27 @@ namespace UARMS {
 
 	private: System::Void btnExport_Click(System::Object^ sender, System::EventArgs^ e) {
 		GridExport::ToCsv(dgvStudents, "class_list.csv");
+	}
+
+	private: System::Void btnSaveGrade_Click(System::Object^ sender, System::EventArgs^ e) {
+		try {
+			if (dgvStudents->CurrentRow == nullptr)
+				throw gcnew InvalidOperationException("Select a student in the class list first.");
+			Decimal score;
+			if (!Decimal::TryParse(txtScore->Text->Trim(), score))
+				throw gcnew InvalidOperationException("Type a score between 0 and 100.");
+			int row = dgvStudents->CurrentRow->Index;
+			CourseRules::SaveGrade(user, Convert::ToInt32(dgvStudents->CurrentRow->Cells["enrollment_id"]->Value), score);
+			txtScore->Clear();
+			dgvOfferings_SelectionChanged(nullptr, nullptr);   // reload the class list with the new grade
+			if (row < dgvStudents->Rows->Count)
+				dgvStudents->CurrentCell = dgvStudents->Rows[row]->Cells["Student No."];
+		}
+		catch (Exception^ ex) {
+			bool rule = dynamic_cast<InvalidOperationException^>(ex) != nullptr;
+			MessageBox::Show(rule ? ex->Message : Db::FriendlyError(ex), rule ? (String^)"Not allowed" : (String^)"Database Error",
+				MessageBoxButtons::OK, MessageBoxIcon::Warning);
+		}
 	}
 
 	private: System::Void btnClose_Click(System::Object^ sender, System::EventArgs^ e) {

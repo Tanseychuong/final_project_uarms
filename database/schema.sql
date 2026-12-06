@@ -12,6 +12,10 @@
 --   * Security: user_accounts stores salted SHA-256 hashes, never plain text.
 --     Role is enforced in the application; audit_log records sensitive changes.
 --   * Scalability: every foreign key and common lookup column is indexed.
+--   * Course approval workflow: a lecturer assigns a student to a course for a
+--     semester (course_approvals, status Pending); the head of the course's
+--     department approves or rejects it; the student can then register only
+--     for Approved courses.
 -- =============================================================================
 
 DROP DATABASE IF EXISTS uarms;
@@ -25,6 +29,7 @@ CREATE TABLE departments (
     department_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     code            VARCHAR(10)  NOT NULL UNIQUE,
     name            VARCHAR(100) NOT NULL UNIQUE,
+    head_faculty_id INT UNSIGNED NULL,                     -- head of department (a lecturer); FK added below
     created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -95,6 +100,12 @@ CREATE TABLE faculty (
         REFERENCES departments(department_id) ON DELETE RESTRICT,
     INDEX idx_faculty_department (department_id)
 ) ENGINE=InnoDB;
+
+-- departments and faculty reference each other, so the head-of-department key
+-- can only be added once both tables exist.
+ALTER TABLE departments
+    ADD CONSTRAINT fk_department_head FOREIGN KEY (head_faculty_id)
+        REFERENCES faculty(person_id) ON DELETE SET NULL;
 
 CREATE TABLE admin_staff (
     person_id           INT UNSIGNED PRIMARY KEY,
@@ -194,6 +205,35 @@ CREATE TABLE enrollments (
     INDEX idx_enrollment_offering (offering_id)
 ) ENGINE=InnoDB;
 
+-- A lecturer assigns a student to a course for a semester; the head of the
+-- course's department approves or rejects it. The Registry (admin) may do both. Students may only register for
+-- courses whose approval is 'Approved' (checked by RegistrationService).
+CREATE TABLE course_approvals (
+    approval_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id      INT UNSIGNED NOT NULL,
+    course_id       INT UNSIGNED NOT NULL,
+    semester_id     INT UNSIGNED NOT NULL,
+    assigned_by     INT UNSIGNED NULL,                     -- lecturer (or Registry admin) who assigned it
+    assigned_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status          ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
+    reviewed_by     INT UNSIGNED NULL,                     -- head of department (or Registry admin) who decided
+    reviewed_at     DATETIME NULL,
+    remarks         VARCHAR(255) NULL,
+    UNIQUE KEY uq_approval (student_id, course_id, semester_id),
+    CONSTRAINT fk_approval_student FOREIGN KEY (student_id)
+        REFERENCES students(person_id) ON DELETE CASCADE,
+    CONSTRAINT fk_approval_course FOREIGN KEY (course_id)
+        REFERENCES courses(course_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_approval_semester FOREIGN KEY (semester_id)
+        REFERENCES semesters(semester_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_approval_assigner FOREIGN KEY (assigned_by)
+        REFERENCES persons(person_id) ON DELETE SET NULL,
+    CONSTRAINT fk_approval_reviewer FOREIGN KEY (reviewed_by)
+        REFERENCES persons(person_id) ON DELETE SET NULL,
+    INDEX idx_approval_status (status),
+    INDEX idx_approval_semester (semester_id)
+) ENGINE=InnoDB;
+
 -- -----------------------------------------------------------------------------
 -- Grading
 -- -----------------------------------------------------------------------------
@@ -279,6 +319,52 @@ CREATE TABLE audit_log (
 ) ENGINE=InnoDB;
 
 -- =============================================================================
+-- Triggers: integrity rules enforced by MySQL itself, so they hold even if
+-- someone edits the tables directly (Workbench, scripts) instead of the app.
+-- =============================================================================
+DELIMITER $$
+
+-- The letter grade is always derived from the score using grade_scale.
+CREATE TRIGGER trg_grades_letter_ins BEFORE INSERT ON grades
+FOR EACH ROW
+BEGIN
+    SET NEW.letter = (SELECT letter FROM grade_scale
+                      WHERE min_score <= NEW.score ORDER BY min_score DESC LIMIT 1);
+END$$
+
+CREATE TRIGGER trg_grades_letter_upd BEFORE UPDATE ON grades
+FOR EACH ROW
+BEGIN
+    SET NEW.letter = (SELECT letter FROM grade_scale
+                      WHERE min_score <= NEW.score ORDER BY min_score DESC LIMIT 1);
+END$$
+
+-- An offering can never hold more active enrolments than its capacity.
+CREATE TRIGGER trg_enrollments_capacity_ins BEFORE INSERT ON enrollments
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> 'Dropped' AND
+       (SELECT COUNT(*) FROM enrollments
+         WHERE offering_id = NEW.offering_id AND status <> 'Dropped')
+       >= (SELECT capacity FROM course_offerings WHERE offering_id = NEW.offering_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This course offering is full.';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_enrollments_capacity_upd BEFORE UPDATE ON enrollments
+FOR EACH ROW
+BEGIN
+    IF OLD.status = 'Dropped' AND NEW.status <> 'Dropped' AND
+       (SELECT COUNT(*) FROM enrollments
+         WHERE offering_id = NEW.offering_id AND status <> 'Dropped')
+       >= (SELECT capacity FROM course_offerings WHERE offering_id = NEW.offering_id) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'This course offering is full.';
+    END IF;
+END$$
+
+DELIMITER ;
+
+-- =============================================================================
 -- Reporting views
 -- =============================================================================
 
@@ -317,8 +403,11 @@ GROUP BY student_id, student_number, student_name;
 
 -- Graduating list: students who have met their programme's credit requirement
 CREATE VIEW v_graduating_list AS
-SELECT  cg.student_number,
+SELECT  cg.student_id,
+        cg.student_number,
         cg.student_name,
+        pr.programme_id,
+        pr.code                 AS programme_code,
         pr.name                 AS programme,
         cg.credits_attempted,
         cg.cgpa,
@@ -331,7 +420,7 @@ WHERE   cg.credits_attempted >= pr.required_credits
   AND   s.status IN ('Active','Graduated')
 ORDER BY dc.rank_order, cg.cgpa DESC;
 
--- Fee balance per student per semester
+-- Fee balance per student per semester (from the student's admission year on)
 CREATE VIEW v_fee_balance AS
 SELECT  s.person_id AS student_id,
         s.student_number,
@@ -345,4 +434,16 @@ SELECT  s.person_id AS student_id,
                   WHERE fp.semester_id = sem.semester_id
                     AND fp.student_id = s.person_id), 0) AS paid
 FROM    students s
-CROSS JOIN semesters sem;
+CROSS JOIN semesters sem
+WHERE   CAST(LEFT(sem.academic_year, 4) AS UNSIGNED) >= s.admission_year;
+
+-- =============================================================================
+-- Indexes for the lookups the forms use most. They are all already created in
+-- the CREATE TABLE statements above, so nothing more is needed here (creating
+-- them a second time would only add duplicate indexes that slow down writes):
+--   student number (unique) ...... students.student_number  NOT NULL UNIQUE
+--   person last + first name ..... persons   idx_person_name (last_name, first_name)
+--   enrollments (student, offering) enrollments uq_enrollment (student_id, offering_id)
+--   fee payments (student, semester) fee_payments idx_payment_student (student_id, semester_id)
+-- Check them with:  SHOW INDEX FROM students;   (or persons / enrollments / fee_payments)
+-- =============================================================================

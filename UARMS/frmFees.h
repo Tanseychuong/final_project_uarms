@@ -14,7 +14,7 @@ namespace UARMS {
 
 	/// <summary>
 	/// Student: fees billed / paid / balance per semester, and the payment history.
-	/// Always filtered to the logged-in student.
+	/// A student always sees only their own fees; the admin picks any student.
 	/// </summary>
 	public ref class frmFees : public System::Windows::Forms::Form
 	{
@@ -25,6 +25,11 @@ namespace UARMS {
 		{
 			InitializeComponent();
 			this->user = user;
+			cboStudent->Visible = user->IsAdmin;
+			if (user->IsAdmin) {
+				this->Text = L"Student Fees";
+				LoadStudents();
+			}
 			LoadData();
 		}
 
@@ -42,6 +47,7 @@ namespace UARMS {
 	private: System::Windows::Forms::DataGridView^ dgvPayments;
 	private: System::Windows::Forms::Label^ lblTotal;
 	private: System::Windows::Forms::Button^ btnClose;
+	private: System::Windows::Forms::ComboBox^ cboStudent;
 
 	private:
 		System::ComponentModel::Container ^components;
@@ -55,6 +61,7 @@ namespace UARMS {
 			this->dgvPayments = (gcnew System::Windows::Forms::DataGridView());
 			this->lblTotal = (gcnew System::Windows::Forms::Label());
 			this->btnClose = (gcnew System::Windows::Forms::Button());
+			this->cboStudent = (gcnew System::Windows::Forms::ComboBox());
 			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dgvBalance))->BeginInit();
 			(cli::safe_cast<System::ComponentModel::ISupportInitialize^>(this->dgvPayments))->BeginInit();
 			this->SuspendLayout();
@@ -128,12 +135,23 @@ namespace UARMS {
 			this->btnClose->UseVisualStyleBackColor = false;
 			this->btnClose->Click += gcnew System::EventHandler(this, &frmFees::btnClose_Click);
 			//
+			// cboStudent (admin only)
+			//
+			this->cboStudent->DropDownStyle = System::Windows::Forms::ComboBoxStyle::DropDownList;
+			this->cboStudent->Location = System::Drawing::Point(330, 16);
+			this->cboStudent->Name = L"cboStudent";
+			this->cboStudent->Size = System::Drawing::Size(440, 31);
+			this->cboStudent->TabIndex = 6;
+			this->cboStudent->Visible = false;
+			this->cboStudent->SelectedIndexChanged += gcnew System::EventHandler(this, &frmFees::cboStudent_SelectedIndexChanged);
+			//
 			// frmFees
 			//
 			this->AutoScaleDimensions = System::Drawing::SizeF(9, 23);
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
 			this->BackColor = System::Drawing::Color::WhiteSmoke;
 			this->ClientSize = System::Drawing::Size(800, 485);
+			this->Controls->Add(this->cboStudent);
 			this->Controls->Add(this->btnClose);
 			this->Controls->Add(this->lblTotal);
 			this->Controls->Add(this->dgvPayments);
@@ -155,13 +173,41 @@ namespace UARMS {
 		}
 #pragma endregion
 
+	bool loadingStudents = false;
+
+	void LoadStudents() {
+		try {
+			loadingStudents = true;
+			cboStudent->DisplayMember = "display";
+			cboStudent->ValueMember = "person_id";
+			cboStudent->DataSource = Db::Fill(
+				"SELECT s.person_id, CONCAT(s.student_number, '  -  ', p.first_name, ' ', p.last_name) AS display "
+				"FROM students s JOIN persons p ON p.person_id = s.person_id ORDER BY s.student_number");
+		}
+		catch (Exception^ ex) {
+			MessageBox::Show(Db::FriendlyError(ex), "Database Error", MessageBoxButtons::OK, MessageBoxIcon::Warning);
+		}
+		loadingStudents = false;
+	}
+
+	/// The student whose fees are shown: the admin's choice, otherwise the logged-in student.
+	int StudentId() {
+		if (user->IsAdmin)
+			return cboStudent->SelectedValue == nullptr ? 0 : Convert::ToInt32(cboStudent->SelectedValue);
+		return user->PersonId;
+	}
+
+	private: System::Void cboStudent_SelectedIndexChanged(System::Object^ sender, System::EventArgs^ e) {
+		if (!loadingStudents && user != nullptr) LoadData();
+	}
+
 	void LoadData() {
 		try {
 			MySqlCommand^ balance = gcnew MySqlCommand(
 				"SELECT academic_year AS 'Year', term AS 'Semester', billed AS 'Billed', paid AS 'Paid', "
 				"       billed - paid AS 'Balance' "
 				"FROM v_fee_balance WHERE student_id = @me AND billed > 0 ORDER BY semester_id");
-			balance->Parameters->AddWithValue("@me", user->PersonId);
+			balance->Parameters->AddWithValue("@me", StudentId());
 			dgvBalance->DataSource = Db::Fill(balance);
 
 			MySqlCommand^ payments = gcnew MySqlCommand(
@@ -169,16 +215,16 @@ namespace UARMS {
 				"       fp.amount AS 'Amount', fp.method AS 'Method', fp.reference AS 'Reference' "
 				"FROM fee_payments fp JOIN semesters s ON s.semester_id = fp.semester_id "
 				"WHERE fp.student_id = @me ORDER BY fp.paid_on DESC");
-			payments->Parameters->AddWithValue("@me", user->PersonId);
+			payments->Parameters->AddWithValue("@me", StudentId());
 			dgvPayments->DataSource = Db::Fill(payments);
 
 			MySqlCommand^ total = gcnew MySqlCommand(
 				"SELECT COALESCE(SUM(billed - paid), 0) FROM v_fee_balance WHERE student_id = @me");
-			total->Parameters->AddWithValue("@me", user->PersonId);
+			total->Parameters->AddWithValue("@me", StudentId());
 			Decimal outstanding = Convert::ToDecimal(Db::Scalar(total));
 			lblTotal->Text = outstanding > 0
 				? "Outstanding balance: GHS " + outstanding.ToString("N2")
-				: "All fees paid. Thank you!";
+				: (user->IsAdmin ? (String^)"No outstanding balance." : (String^)"All fees paid. Thank you!");
 		}
 		catch (Exception^ ex) {
 			MessageBox::Show(Db::FriendlyError(ex), "Database Error", MessageBoxButtons::OK, MessageBoxIcon::Warning);
