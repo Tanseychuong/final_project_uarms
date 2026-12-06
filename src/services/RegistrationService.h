@@ -11,6 +11,8 @@
  *     students cannot take the last seat at the same time).
  *  5. No duplicate registration for the same course in the same semester.
  *  6. A course already passed cannot be taken again.
+ *  7. The course must have been approved for the student in that semester by
+ *     the head of the course's department (see ApprovalService).
  */
 #include "db/Database.h"
 #include "models/Academic.h"
@@ -26,8 +28,10 @@ class RegistrationService
   public:
     explicit RegistrationService(Database& db) : db_(db) {}
 
-    /// Offerings the student can still register for.
-    std::vector<CourseOffering> availableOfferings(const Session& actor, unsigned int studentId);
+    /// Offerings of approved courses the student can still register for.
+    /// @param semesterId 0 = every semester whose registration is open.
+    std::vector<CourseOffering> availableOfferings(const Session& actor, unsigned int studentId,
+                                                   unsigned int semesterId = 0);
 
     /// Registers the student. @return the enrollment id.
     /// @throws ValidationError if a rule is broken, AccessDeniedError for the wrong user.

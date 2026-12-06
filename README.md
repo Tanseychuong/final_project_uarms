@@ -42,13 +42,17 @@ mysql -u root -p uarms < database/seed.sql      # sample data + demo logins
 
 You can also open both files in MySQL Workbench and run them (⚡).
 
-Demo logins from `seed.sql`:
+Demo logins from `seed.sql` (every table has sample data):
 
-| Username | Password | Role |
+| Role | Usernames | Password |
 |---|---|---|
-| `admin` | `admin123` | Admin |
-| `kmensah`, `easante` | `faculty123` | Faculty |
-| `aowusu`, `kadjei`, `ndarko` | `student123` | Student |
+| Admin | `admin` (Registrar), `yboakye` (Finance), `equaye` (Admissions) | `admin123` |
+| Faculty, head of department | `kmensah` (CS), `kampofo` (ENG), `afrimpong` (BA), `sagbeko` (HSS) | `faculty123` |
+| Faculty | `easante`, `dtetteh` | `faculty123` |
+| Student | `aowusu`, `kadjei`, `ndarko`, `asarpong`, `kappiah`, `fibrahim`, `eosei`, `squartey` (graduated) | `student123` |
+| Student (suspended, login disabled) | `gnkrumah` | `student123` |
+
+Registration is open for **2026/2027 Spring**; each head of department has course requests waiting for approval.
 
 Other scripts in `database/`:
 
@@ -100,8 +104,8 @@ It auto-detects the usual MySQL Installer, XAMPP and Ampps locations. `libmysql.
     ├── db/Database.*        MySQL wrapper (query/execute with ? params), RAII Transaction
     ├── models/              Person (abstract) -> Student, Faculty, AdminStaff; Academic, Grade, Fee, Transcript ...
     ├── repositories/        Repository<T>, PersonRepository<T>, one repository per table
-    ├── services/            AuthService, RegistrationService, GradeService, FeeService, AuditService
-    ├── reports/             Report (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList
+    ├── services/            AuthService, ApprovalService, RegistrationService, GradeService, FeeService, AuditService
+    ├── reports/             Report (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument, TranscriptPdf
     └── ui/                  MenuKit, Menu -> Admin/Faculty/StudentMenu, PersonScreen<T> -> Student/Faculty/AdminStaffScreen
 ```
 
@@ -123,6 +127,16 @@ It auto-detects the usual MySQL Installer, XAMPP and Ampps locations. `libmysql.
 - **Audit:** logins, grade changes, registrations, payments and record changes go to `audit_log` (Admin menu → Audit log).
 
 Reports (transcript, graduating list, fee balances, class list) print on screen and can be saved to `exports/` as `.txt` or `.csv`.
+
+**PDF transcripts (admin only):** Admin menu → Reports → *Student transcript as PDF*, or Students → *Generate transcript PDF*. The file is written to `exports/transcript_<student number>.pdf` by a small built-in PDF writer (`PdfDocument`, no extra library). `TranscriptPdf` refuses any session that is not an Admin, and every export is audited.
+
+**Course approval workflow:**
+
+1. A lecturer assigns a student to a course for a semester (Faculty menu → *Assign a student to courses*). The request is *Pending*.
+2. The head of that course's department approves or rejects it (Faculty menu → *Head of …: approve / reject*; only heads see it). The Registry appoints heads under Admin → Departments.
+3. The student registers for the semester (Student menu → *Register for a semester*) and only sees, and can only register for, *Approved* courses. `RegistrationService` enforces this for every role.
+
+**Input placeholders:** in the console, every input box shows a grey hint (e.g. `e.g. CS313`, `YYYY-MM-DD`, or the current value on an edit form). The first key you type replaces it, so there is nothing to erase. Enter keeps the current value, and Esc clears what you typed. When input is piped from a file, defaults are shown in `[brackets]` instead.
 
 ## 6. Writing a new feature
 

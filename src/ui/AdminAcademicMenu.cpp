@@ -1,7 +1,8 @@
 /**
  * @file AdminAcademicMenu.cpp
  * @brief Admin screens for the academic catalogue: departments, programmes,
- *        courses and curricula, semesters, course offerings and registrations.
+ *        courses and curricula, semesters, course offerings, registrations and
+ *        course approvals.
  */
 #include "core/Errors.h"
 #include "core/TextTable.h"
@@ -9,8 +10,10 @@
 #include "repositories/CourseOfferingRepository.h"
 #include "repositories/CourseRepository.h"
 #include "repositories/DepartmentRepository.h"
+#include "repositories/FacultyRepository.h"
 #include "repositories/ProgrammeRepository.h"
 #include "repositories/SemesterRepository.h"
+#include "services/ApprovalService.h"
 #include "services/AuditService.h"
 #include "services/RegistrationService.h"
 #include "ui/ConsoleIO.h"
@@ -28,9 +31,9 @@ void AdminMenu::manageDepartments()
 {
     DepartmentRepository repo(db_);
     auto show = [&] {
-        TextTable t({"ID", "Code", "Name"});
+        TextTable t({"ID", "Code", "Name", "Head of department"});
         for (const auto& d : repo.findAll())
-            t.addRow({std::to_string(d.id), d.code, d.name});
+            t.addRow({std::to_string(d.id), d.code, d.name, d.headName.empty() ? "(none)" : d.headName});
         t.print(std::cout);
         std::cout << '\n';
     };
@@ -40,8 +43,9 @@ void AdminMenu::manageDepartments()
                          [&] {
                              Department d;
                              d.code = io::readRequired("Code (e.g. CS): ");
-                             d.name = io::readRequired("Name: ");
-                             io::printSuccess("Created department #" + std::to_string(repo.create(d)));
+                             d.name = io::readRequired("Name: ", "e.g. Computer Science and Information Systems");
+                             io::printSuccess("Created department #" + std::to_string(repo.create(d)) +
+                                              ". Add its lecturers, then appoint a head.");
                          }},
                         {"Edit",
                          [&] {
@@ -52,6 +56,37 @@ void AdminMenu::manageDepartments()
                              d->name = io::readWithDefault("Name: ", d->name);
                              repo.update(*d);
                              io::printSuccess("Updated.");
+                         }},
+                        {"Appoint / change head of department",
+                         [&] {
+                             auto d = repo.findById(io::readId("Department id (Enter = cancel): "));
+                             if (!d)
+                                 return;
+                             const auto staff = FacultyRepository(db_).findByDepartment(d->id);
+                             if (staff.empty())
+                                 throw ValidationError(d->code + " has no lecturers yet. Add one under Faculty first.");
+                             std::cout << "Lecturers in " << d->code << " (current head: "
+                                       << (d->headName.empty() ? "none" : d->headName) << "):\n";
+                             for (const auto& f : staff)
+                                 std::cout << "    [" << f.getId() << "] " << f.getFullName() << " - "
+                                           << f.getAcademicRank() << '\n';
+                             const unsigned int head = io::readId("New head's id (Enter = cancel): ");
+                             if (!head)
+                                 return;
+                             repo.setHead(d->id, head);
+                             AuditService(db_).log(session_.userId, "UPDATE", "departments", std::to_string(d->id),
+                                                   "head -> " + std::to_string(head));
+                             io::printSuccess("Head of " + d->code + " updated.");
+                         }},
+                        {"Remove head of department",
+                         [&] {
+                             auto d = repo.findById(io::readId("Department id (Enter = cancel): "));
+                             if (d && io::confirm("Remove " + (d->headName.empty() ? "the head" : d->headName) +
+                                                  " as head of " + d->code + "?"))
+                             {
+                                 repo.setHead(d->id, 0);
+                                 io::printSuccess("No head appointed for " + d->code + " now.");
+                             }
                          }},
                         {"Delete",
                          [&] {
@@ -82,7 +117,7 @@ void AdminMenu::manageProgrammes()
         if (const unsigned int d = ui::pickDepartment(db_, isNew ? "Department id: " : "Department id (Enter = keep): "))
             p.departmentId = d;
         p.code = isNew ? io::readRequired("Code (e.g. BSCS): ") : io::readWithDefault("Code: ", p.code);
-        p.name = isNew ? io::readRequired("Name: ") : io::readWithDefault("Name: ", p.name);
+        p.name = isNew ? io::readRequired("Name: ", "e.g. Computer Science") : io::readWithDefault("Name: ", p.name);
         p.degreeType = io::readChoice("Degree type: ", ProgrammeRepository::degreeTypes(), p.degreeType);
         p.durationYears = io::readIntWithDefault("Duration in years: ", 1, 10, p.durationYears);
         p.requiredCredits = io::readDoubleWithDefault("Credits required to graduate: ", 1, 300, p.requiredCredits);
@@ -139,12 +174,13 @@ void AdminMenu::manageCourses()
     };
     auto form = [&](Course& c, bool isNew) {
         c.code = isNew ? io::readRequired("Code (e.g. CS313): ") : io::readWithDefault("Code: ", c.code);
-        c.title = isNew ? io::readRequired("Title: ") : io::readWithDefault("Title: ", c.title);
+        c.title = isNew ? io::readRequired("Title: ", "e.g. Intermediate Computer Programming")
+                        : io::readWithDefault("Title: ", c.title);
         c.credits = io::readDoubleWithDefault("Credits: ", 0.5, 10, c.credits);
         std::cout << "Department:\n";
         if (const unsigned int d = ui::pickDepartment(db_, isNew ? "Department id: " : "Department id (Enter = keep): "))
             c.departmentId = d;
-        c.description = io::readWithDefault("Description: ", c.description);
+        c.description = io::readWithDefault("Description: ", c.description, "optional - what the course covers");
     };
     auto findOrThrow = [&] {
         auto c = repo.findById(io::readId("Course id: "));
@@ -198,7 +234,8 @@ void AdminMenu::manageCourses()
                  const unsigned int p = ui::pickProgramme(db_);
                  if (!p)
                      return;
-                 const unsigned int c = io::readId("Course id: ");
+                 std::cout << "Course:\n";
+                 const unsigned int c = ui::pickCourse(db_, "Course id (Enter = cancel): ");
                  if (!c)
                      return;
                  const bool core = io::confirm("Core course? (n = elective)");
@@ -311,7 +348,7 @@ void AdminMenu::manageOfferings()
              [&] {
                  CourseOffering o;
                  o.semesterId = semesterId;
-                 o.courseId = ui::pickCourse(db_);
+                 o.courseId = ui::pickCourse(db_, "Course id (Enter = cancel): ");
                  if (!o.courseId)
                      return;
                  o.section = io::readWithDefault("Section: ", "A");
@@ -371,23 +408,74 @@ void AdminMenu::manageRegistrations()
     };
     ui::runMenuLoop("REGISTRATIONS - " + student->getFullName(),
                     {
-                        {"Register for a course",
+                        {"Register for an approved course",
                          [&] {
+                             std::cout << "  Only courses approved by the head of department are listed.\n";
                              TextTable t({"ID", "Course", "Title", "Semester", "Sec", "Seats left"});
                              for (const auto& o : svc.availableOfferings(session_, sid))
                                  t.addRow({std::to_string(o.id), o.courseCode, o.courseTitle, o.semesterLabel,
                                            o.section, std::to_string(o.seatsLeft())});
                              t.print(std::cout);
-                             if (const unsigned int id = io::readId("Offering id: "))
+                             if (const unsigned int id = io::readId("Offering id (Enter = cancel): "))
                                  io::printSuccess("Registered (enrollment #" +
                                                   std::to_string(svc.registerCourse(session_, sid, id)) + ").");
                          }},
                         {"Drop a course",
                          [&] {
-                             if (const unsigned int id = io::readId("Enrollment id: "))
+                             if (const unsigned int id = io::readId("Enrollment id (Enter = cancel): "))
                              {
                                  svc.dropCourse(session_, sid, id);
                                  io::printSuccess("Dropped.");
+                             }
+                         }},
+                    },
+                    "Back", show);
+}
+
+// =============================================================================
+// Course approvals (oversight: lecturers assign, heads of department decide)
+// =============================================================================
+void AdminMenu::manageApprovals()
+{
+    ApprovalService svc(db_);
+    std::string filter = "Pending";
+    auto show = [&] {
+        std::cout << "  Showing: " << (filter.empty() ? "all requests" : filter + " requests") << "\n";
+        TextTable t({"ID", "Student No.", "Student", "Course", "Semester", "Status", "Assigned by", "Decided by",
+                     "Remarks"});
+        for (const auto& a : svc.all(session_, filter))
+            t.addRow({std::to_string(a.id), a.studentNumber, a.studentName, a.courseCode, a.semesterLabel, a.status,
+                      a.assignedByName, a.reviewedByName, a.remarks});
+        t.print(std::cout);
+        std::cout << "  Lecturers assign courses from the Faculty menu; the head of the course's department\n"
+                     "  approves them. Appoint heads under Departments.\n\n";
+    };
+    ui::runMenuLoop("COURSE APPROVALS",
+                    {
+                        {"Change filter (Pending / Approved / Rejected / all)",
+                         [&] {
+                             const std::string f =
+                                 io::readChoice("Show: ", {"Pending", "Approved", "Rejected", "All"});
+                             filter = f == "All" ? "" : f;
+                         }},
+                        {"A student's approvals",
+                         [&] {
+                             if (auto st = ui::pickStudent(db_))
+                             {
+                                 TextTable t({"ID", "Semester", "Course", "Status", "Assigned by", "Decided by"});
+                                 for (const auto& a : svc.forStudent(session_, st->getId()))
+                                     t.addRow({std::to_string(a.id), a.semesterLabel, a.courseCode, a.status,
+                                               a.assignedByName, a.reviewedByName});
+                                 t.print(std::cout);
+                             }
+                         }},
+                        {"Delete a request entered by mistake",
+                         [&] {
+                             const unsigned int id = io::readId("Request id (Enter = cancel): ");
+                             if (id && io::confirm("Delete request " + std::to_string(id) + "?"))
+                             {
+                                 svc.remove(session_, id);
+                                 io::printSuccess("Deleted.");
                              }
                          }},
                     },

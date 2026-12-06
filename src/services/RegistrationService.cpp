@@ -17,10 +17,11 @@ void RegistrationService::checkActor(const Session& actor, unsigned int studentI
     throw AccessDeniedError("You may only manage your own course registrations.");
 }
 
-std::vector<CourseOffering> RegistrationService::availableOfferings(const Session& actor, unsigned int studentId)
+std::vector<CourseOffering> RegistrationService::availableOfferings(const Session& actor, unsigned int studentId,
+                                                                    unsigned int semesterId)
 {
     checkActor(actor, studentId);
-    return CourseOfferingRepository(db_).findOpenForStudent(studentId);
+    return CourseOfferingRepository(db_).findOpenForStudent(studentId, semesterId);
 }
 
 std::vector<Enrollment> RegistrationService::enrollmentsOf(const Session& actor, unsigned int studentId)
@@ -78,6 +79,17 @@ unsigned int RegistrationService::registerCourse(const Session& actor, unsigned 
                             {studentId, colUInt(o, "course_id")});
     if (!passed.empty())
         throw ValidationError("You have already passed " + code + ".");
+
+    // Rule 7: approved by the head of the course's department for this semester.
+    auto approved = db_.query("SELECT status FROM course_approvals "
+                              "WHERE student_id = ? AND course_id = ? AND semester_id = ?",
+                              {studentId, colUInt(o, "course_id"), colUInt(o, "semester_id")});
+    if (approved.empty())
+        throw ValidationError(code + " has not been assigned to you for this semester. A lecturer must assign it "
+                                     "and the head of department must approve it first.");
+    if (colText(approved.front(), "status") != "Approved")
+        throw ValidationError(code + " is " + colText(approved.front(), "status") +
+                              " - only courses approved by the head of department can be registered.");
 
     // Rule 4: capacity.
     auto taken = db_.query("SELECT COUNT(*) AS n FROM enrollments WHERE offering_id = ? AND status <> 'Dropped'",

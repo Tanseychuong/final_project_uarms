@@ -8,10 +8,27 @@
  *  - FeeBalanceReport      billed / paid / outstanding per student for a semester
  *  - ClassListReport       students in one course offering, with grades
  */
+#include "models/Student.h"
+#include "models/Transcript.h"
 #include "reports/Report.h"
 
 namespace uarms
 {
+
+/// Everything a transcript shows, loaded once and shared by the text/CSV report and the PDF.
+struct TranscriptData
+{
+    Student student;
+    std::string programme;          ///< e.g. "BSc Computer Science"
+    std::string departmentName;
+    double requiredCredits = 0.0;
+    Transcript transcript;          ///< graded courses, oldest semester first
+    std::string degreeClass;        ///< class for the CGPA ("" = below pass)
+    std::vector<std::string> inProgress; ///< course codes registered but not graded yet
+};
+
+/// Loads a student's transcript. @throws ValidationError if the student does not exist.
+TranscriptData loadTranscript(Database& db, unsigned int studentId);
 
 class TranscriptReport : public Report
 {

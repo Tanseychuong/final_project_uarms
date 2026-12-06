@@ -27,9 +27,10 @@ std::vector<MenuItem> AdminMenu::mainItems()
         {"Courses and curricula", [this] { manageCourses(); }},
         {"Semesters (open/close registration)", [this] { manageSemesters(); }},
         {"Course offerings (classes and lecturers)", [this] { manageOfferings(); }},
+        {"Course approvals (assigned by lecturers, approved by heads)", [this] { manageApprovals(); }},
         {"Register / drop courses for a student", [this] { manageRegistrations(); }},
         {"Fees and payments", [this] { manageFees(); }},
-        {"Reports (transcript, graduating list, fees, class list)", [this] { reports(); }},
+        {"Reports (transcript + PDF, graduating list, fees, class list)", [this] { reports(); }},
         {"Audit log", [this] { auditLog(); }},
     };
 }

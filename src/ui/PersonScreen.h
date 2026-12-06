@@ -117,19 +117,21 @@ class PersonScreen
     }
 
     /// Form for the fields every Person has. Works for any subtype (takes the base class).
+    /// New records show grey examples in each box; edit forms show the current value,
+    /// which the user can keep (Enter) or simply type over.
     static void fillPersonFields(Person& p)
     {
-        p.setFirstName(requiredWithDefault("First name: ", p.getFirstName()));
-        p.setMiddleName(io::readWithDefault("Middle name: ", p.getMiddleName()));
-        p.setLastName(requiredWithDefault("Last name: ", p.getLastName()));
-        p.setDateOfBirth(io::readDate("Date of birth (YYYY-MM-DD): ", true, p.getDateOfBirth()));
+        p.setFirstName(requiredWithDefault("First name: ", p.getFirstName(), "e.g. Kwame"));
+        p.setMiddleName(io::readWithDefault("Middle name: ", p.getMiddleName(), "optional"));
+        p.setLastName(requiredWithDefault("Last name: ", p.getLastName(), "e.g. Mensah"));
+        p.setDateOfBirth(io::readDate("Date of birth (YYYY-MM-DD, Enter = skip): ", true, p.getDateOfBirth()));
         p.setGender(io::readChoice("Gender: ", {"Male", "Female", "Other"}, p.getGender()));
-        p.setNationality(io::readWithDefault("Nationality: ", p.getNationality()));
+        p.setNationality(io::readWithDefault("Nationality: ", p.getNationality(), "e.g. Ghanaian"));
         while (true)
         {
             try
             {
-                p.setEmail(requiredWithDefault("Email: ", p.getEmail()));
+                p.setEmail(requiredWithDefault("Email: ", p.getEmail(), "e.g. kmensah@ashesi.edu.gh"));
                 break;
             }
             catch (const ValidationError& e)
@@ -138,13 +140,15 @@ class PersonScreen
                 p.setEmail("");
             }
         }
-        p.setPhone(io::readWithDefault("Phone: ", p.getPhone()));
-        p.setAddress(io::readWithDefault("Address: ", p.getAddress()));
+        p.setPhone(io::readWithDefault("Phone: ", p.getPhone(), "e.g. +233 24 123 4567"));
+        p.setAddress(io::readWithDefault("Address: ", p.getAddress(), "e.g. 1 University Ave, Berekuso"));
     }
 
-    static std::string requiredWithDefault(const std::string& prompt, const std::string& current)
+    /// Required field: on a new record shows the example hint; on an edit, the current value.
+    static std::string requiredWithDefault(const std::string& prompt, const std::string& current,
+                                           const std::string& example = "")
     {
-        return current.empty() ? io::readRequired(prompt) : io::readWithDefault(prompt, current);
+        return current.empty() ? io::readRequired(prompt, example) : io::readWithDefault(prompt, current);
     }
 
     void audit(const std::string& action, unsigned int id, const std::string& details)
@@ -213,7 +217,8 @@ class PersonScreen
         auto item = choose();
         if (!item)
             return;
-        std::cout << "Press Enter to keep the value in [brackets].\n";
+        std::cout << (io::isInteractive() ? "Each box shows the current value: press Enter to keep it, or just type the new one.\n"
+                                          : "Press Enter to keep the value in [brackets].\n");
         fillPersonFields(*item);
         fillDetails(*item, false);
         repo().update(*item);
@@ -250,7 +255,7 @@ class PersonScreen
             io::printError(name + " already has the login '" + acc->username + "'.");
             return;
         }
-        const std::string username = io::readRequired("Username: ");
+        const std::string username = io::readRequired("Username: ", "e.g. kmensah");
         const std::string pw = io::readPassword("Initial password (6+ chars, letter and digit): ");
         if (io::readPassword("Repeat password: ") != pw)
             throw ValidationError("The passwords do not match.");

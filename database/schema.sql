@@ -12,6 +12,10 @@
 --   * Security: user_accounts stores salted SHA-256 hashes, never plain text.
 --     Role is enforced in the application; audit_log records sensitive changes.
 --   * Scalability: every foreign key and common lookup column is indexed.
+--   * Course approval workflow: a lecturer assigns a student to a course for a
+--     semester (course_approvals, status Pending); the head of the course's
+--     department approves or rejects it; the student can then register only
+--     for Approved courses.
 -- =============================================================================
 
 DROP DATABASE IF EXISTS uarms;
@@ -25,6 +29,7 @@ CREATE TABLE departments (
     department_id   INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     code            VARCHAR(10)  NOT NULL UNIQUE,
     name            VARCHAR(100) NOT NULL UNIQUE,
+    head_faculty_id INT UNSIGNED NULL,                     -- head of department (a lecturer); FK added below
     created_at      TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -95,6 +100,12 @@ CREATE TABLE faculty (
         REFERENCES departments(department_id) ON DELETE RESTRICT,
     INDEX idx_faculty_department (department_id)
 ) ENGINE=InnoDB;
+
+-- departments and faculty reference each other, so the head-of-department key
+-- can only be added once both tables exist.
+ALTER TABLE departments
+    ADD CONSTRAINT fk_department_head FOREIGN KEY (head_faculty_id)
+        REFERENCES faculty(person_id) ON DELETE SET NULL;
 
 CREATE TABLE admin_staff (
     person_id           INT UNSIGNED PRIMARY KEY,
@@ -192,6 +203,35 @@ CREATE TABLE enrollments (
     CONSTRAINT fk_enrollment_offering FOREIGN KEY (offering_id)
         REFERENCES course_offerings(offering_id) ON DELETE RESTRICT,
     INDEX idx_enrollment_offering (offering_id)
+) ENGINE=InnoDB;
+
+-- A lecturer assigns a student to a course for a semester; the head of the
+-- course's department approves or rejects it. Students may only register for
+-- courses whose approval is 'Approved' (checked by RegistrationService).
+CREATE TABLE course_approvals (
+    approval_id     INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    student_id      INT UNSIGNED NOT NULL,
+    course_id       INT UNSIGNED NOT NULL,
+    semester_id     INT UNSIGNED NOT NULL,
+    assigned_by     INT UNSIGNED NULL,                     -- lecturer who assigned the course
+    assigned_at     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status          ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
+    reviewed_by     INT UNSIGNED NULL,                     -- head of department who decided
+    reviewed_at     DATETIME NULL,
+    remarks         VARCHAR(255) NULL,
+    UNIQUE KEY uq_approval (student_id, course_id, semester_id),
+    CONSTRAINT fk_approval_student FOREIGN KEY (student_id)
+        REFERENCES students(person_id) ON DELETE CASCADE,
+    CONSTRAINT fk_approval_course FOREIGN KEY (course_id)
+        REFERENCES courses(course_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_approval_semester FOREIGN KEY (semester_id)
+        REFERENCES semesters(semester_id) ON DELETE RESTRICT,
+    CONSTRAINT fk_approval_assigner FOREIGN KEY (assigned_by)
+        REFERENCES faculty(person_id) ON DELETE SET NULL,
+    CONSTRAINT fk_approval_reviewer FOREIGN KEY (reviewed_by)
+        REFERENCES faculty(person_id) ON DELETE SET NULL,
+    INDEX idx_approval_status (status),
+    INDEX idx_approval_semester (semester_id)
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------------------------------
@@ -380,7 +420,7 @@ WHERE   cg.credits_attempted >= pr.required_credits
   AND   s.status IN ('Active','Graduated')
 ORDER BY dc.rank_order, cg.cgpa DESC;
 
--- Fee balance per student per semester
+-- Fee balance per student per semester (from the student's admission year on)
 CREATE VIEW v_fee_balance AS
 SELECT  s.person_id AS student_id,
         s.student_number,
@@ -394,4 +434,5 @@ SELECT  s.person_id AS student_id,
                   WHERE fp.semester_id = sem.semester_id
                     AND fp.student_id = s.person_id), 0) AS paid
 FROM    students s
-CROSS JOIN semesters sem;
+CROSS JOIN semesters sem
+WHERE   CAST(LEFT(sem.academic_year, 4) AS UNSIGNED) >= s.admission_year;

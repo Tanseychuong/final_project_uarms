@@ -1,5 +1,6 @@
 #include "ui/PersonScreens.h"
 
+#include "reports/TranscriptPdf.h"
 #include "repositories/EnrollmentRepository.h"
 
 #include <ctime>
@@ -29,15 +30,21 @@ void StudentScreen::fillDetails(Student& s, bool isNew)
     s.setStudentNumber(io::readWithDefault("Student number: ", s.getStudentNumber()));
 
     std::cout << "Programme:\n";
-    if (const unsigned int id = ui::pickProgramme(db_, isNew ? "Programme id: " : "Programme id (Enter = keep): "))
-        s.setProgrammeId(id);
+    while (true)
+    {
+        if (const unsigned int id = ui::pickProgramme(db_, isNew ? "Programme id: " : "Programme id (Enter = keep): "))
+            s.setProgrammeId(id);
+        if (s.getProgrammeId())
+            break;
+        io::printError("Pick the programme the student was admitted to.");
+    }
 
     const int defaultGrad = s.getExpectedGradYear() ? s.getExpectedGradYear() : s.getAdmissionYear() + 4;
     s.setExpectedGradYear(io::readIntWithDefault("Expected graduation year: ", s.getAdmissionYear(),
                                                  s.getAdmissionYear() + 10, defaultGrad));
-    s.setPreviousSchool(io::readWithDefault("Previous school: ", s.getPreviousSchool()));
-    s.setGuardianName(io::readWithDefault("Guardian / parent name: ", s.getGuardianName()));
-    s.setGuardianPhone(io::readWithDefault("Guardian phone: ", s.getGuardianPhone()));
+    s.setPreviousSchool(io::readWithDefault("Previous school: ", s.getPreviousSchool(), "e.g. Achimota School"));
+    s.setGuardianName(io::readWithDefault("Guardian / parent name: ", s.getGuardianName(), "e.g. Mrs. Adjei"));
+    s.setGuardianPhone(io::readWithDefault("Guardian phone: ", s.getGuardianPhone(), "e.g. +233 24 000 0000"));
     if (!isNew)
         s.setStatus(io::readChoice("Status: ", Student::statuses(), s.getStatus()));
 }
@@ -57,6 +64,18 @@ void StudentScreen::addExtraItems(std::vector<MenuItem>& items)
 {
     items.push_back({"Change status (suspend / withdraw / graduate)", [this] { changeStatus(); }});
     items.push_back({"View a student's course registrations", [this] { viewEnrollments(); }});
+    items.push_back({"Generate transcript PDF", [this] { transcriptPdf(); }});
+}
+
+void StudentScreen::transcriptPdf()
+{
+    auto s = choose();
+    if (!s)
+        return;
+    const std::string path = TranscriptPdf(db_, session_).exportFor(s->getId()); // admin-only check inside
+    io::printSuccess("PDF transcript saved to " + path);
+    if (io::confirm("Open it now?") && !io::openWithDefaultApp(path))
+        io::printError("Could not open a PDF viewer. Open the file from the exports folder.");
 }
 
 void StudentScreen::changeStatus()
@@ -90,12 +109,19 @@ void FacultyScreen::fillDetails(Faculty& f, bool isNew)
     std::cout << "-- Staff details --\n";
     f.setStaffNumber(requiredWithDefault("Staff number (e.g. FAC-003): ", f.getStaffNumber()));
     std::cout << "Department:\n";
-    if (const unsigned int id = ui::pickDepartment(db_, isNew ? "Department id: " : "Department id (Enter = keep): "))
-        f.setDepartmentId(id);
+    while (true)
+    {
+        if (const unsigned int id = ui::pickDepartment(db_, isNew ? "Department id: " : "Department id (Enter = keep): "))
+            f.setDepartmentId(id);
+        if (f.getDepartmentId())
+            break;
+        io::printError("Pick the lecturer's department.");
+    }
     f.setAcademicRank(io::readChoice("Academic rank: ", Faculty::ranks(), f.getAcademicRank()));
-    f.setHighestQualification(io::readWithDefault("Highest qualification: ", f.getHighestQualification()));
-    f.setSpecialization(io::readWithDefault("Specialization: ", f.getSpecialization()));
-    f.setHireDate(io::readDate("Hire date (YYYY-MM-DD): ", true, f.getHireDate()));
+    f.setHighestQualification(
+        io::readWithDefault("Highest qualification: ", f.getHighestQualification(), "e.g. PhD Computer Science"));
+    f.setSpecialization(io::readWithDefault("Specialization: ", f.getSpecialization(), "e.g. Software Engineering"));
+    f.setHireDate(io::readDate("Hire date (YYYY-MM-DD, Enter = skip): ", true, f.getHireDate()));
 }
 
 std::vector<std::string> FacultyScreen::columns() const
@@ -115,9 +141,9 @@ void AdminStaffScreen::fillDetails(AdminStaff& a, bool /*isNew*/)
 {
     std::cout << "-- Staff details --\n";
     a.setStaffNumber(requiredWithDefault("Staff number (e.g. ADM-002): ", a.getStaffNumber()));
-    a.setOffice(requiredWithDefault("Office: ", a.getOffice()));
-    a.setPosition(io::readWithDefault("Position: ", a.getPosition()));
-    a.setHireDate(io::readDate("Hire date (YYYY-MM-DD): ", true, a.getHireDate()));
+    a.setOffice(requiredWithDefault("Office: ", a.getOffice(), "e.g. Registry"));
+    a.setPosition(io::readWithDefault("Position: ", a.getPosition(), "e.g. Assistant Registrar"));
+    a.setHireDate(io::readDate("Hire date (YYYY-MM-DD, Enter = skip): ", true, a.getHireDate()));
 }
 
 std::vector<std::string> AdminStaffScreen::columns() const

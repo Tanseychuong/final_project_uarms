@@ -97,12 +97,26 @@ std::vector<CourseOffering> CourseOfferingRepository::findByFaculty(unsigned int
     return list(" WHERE o.faculty_id = ?", {facultyId});
 }
 
-std::vector<CourseOffering> CourseOfferingRepository::findOpenForStudent(unsigned int studentId)
+std::vector<CourseOffering> CourseOfferingRepository::findOpenForStudent(unsigned int studentId,
+                                                                         unsigned int semesterId)
 {
-    return list(" WHERE s.registration_open = 1 AND c.is_active = 1 "
-                "AND NOT EXISTS (SELECT 1 FROM enrollments e2 WHERE e2.offering_id = o.offering_id "
-                "                AND e2.student_id = ? AND e2.status <> 'Dropped')",
-                {studentId});
+    // Open semester, active course, approved for this student and semester,
+    // and the student is not already registered for that course this semester.
+    std::string where = " WHERE s.registration_open = 1 AND c.is_active = 1 "
+                        "AND EXISTS (SELECT 1 FROM course_approvals a WHERE a.student_id = ? "
+                        "            AND a.course_id = o.course_id AND a.semester_id = o.semester_id "
+                        "            AND a.status = 'Approved') "
+                        "AND NOT EXISTS (SELECT 1 FROM enrollments e2 "
+                        "                JOIN course_offerings o2 ON o2.offering_id = e2.offering_id "
+                        "                WHERE e2.student_id = ? AND o2.course_id = o.course_id "
+                        "                AND o2.semester_id = o.semester_id AND e2.status <> 'Dropped')";
+    std::vector<SqlParam> params{studentId, studentId};
+    if (semesterId)
+    {
+        where += " AND o.semester_id = ?";
+        params.emplace_back(semesterId);
+    }
+    return list(where, params);
 }
 
 } // namespace uarms

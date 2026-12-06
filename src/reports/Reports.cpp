@@ -9,6 +9,7 @@
 #include "repositories/StudentRepository.h"
 
 #include <map>
+#include <utility>
 
 namespace uarms
 {
@@ -16,31 +17,25 @@ namespace uarms
 // =============================================================================
 // Transcript
 // =============================================================================
-void TranscriptReport::build()
+TranscriptData loadTranscript(Database& db, unsigned int studentId)
 {
-    auto student = StudentRepository(db_).findById(studentId_);
+    auto student = StudentRepository(db).findById(studentId);
     if (!student)
         throw ValidationError("No such student.");
-    studentNumber_ = student->getStudentNumber();
 
-    auto prog = db_.query("SELECT name, degree_type, required_credits FROM programmes WHERE programme_id = ?",
-                          {student->getProgrammeId()});
+    auto prog = db.query("SELECT p.name, p.degree_type, p.required_credits, d.name AS department "
+                         "FROM programmes p JOIN departments d ON d.department_id = p.department_id "
+                         "WHERE p.programme_id = ?",
+                         {student->getProgrammeId()});
     const std::string programme =
         prog.empty() ? "" : colText(prog.front(), "degree_type") + " " + colText(prog.front(), "name");
-    const double required = prog.empty() ? 0.0 : colDouble(prog.front(), "required_credits");
-
-    headerLines_ = {"Name        : " + student->getFullName(),
-                    "Student No. : " + student->getStudentNumber(),
-                    "Programme   : " + programme,
-                    "Admitted    : " + std::to_string(student->getAdmissionYear()) +
-                        "      Status: " + student->getStatus()};
 
     // Build the Transcript model (composition) from the v_transcript view.
     Transcript transcript(student->getStudentNumber(), student->getFullName(), programme);
-    for (const auto& r : db_.query("SELECT academic_year, term, course_code, course_title, credits, score, letter, "
-                                   "grade_point FROM v_transcript WHERE student_id = ? "
-                                   "ORDER BY academic_year, FIELD(term, 'Fall', 'Spring', 'Summer'), course_code",
-                                   {studentId_}))
+    for (const auto& r : db.query("SELECT academic_year, term, course_code, course_title, credits, score, letter, "
+                                  "grade_point FROM v_transcript WHERE student_id = ? "
+                                  "ORDER BY academic_year, FIELD(term, 'Fall', 'Spring', 'Summer'), course_code",
+                                  {studentId}))
     {
         TranscriptEntry e;
         e.academicYear = colText(r, "academic_year");
@@ -54,6 +49,34 @@ void TranscriptReport::build()
         transcript.addEntry(e);
     }
 
+    std::vector<std::string> inProgress;
+    for (const auto& e : EnrollmentRepository(db).findByStudent(studentId))
+        if (e.status == "Registered")
+            inProgress.push_back(e.courseCode + " (" + e.semesterLabel + ")");
+
+    const std::string degreeClass = GradeRepository(db).degreeClassFor(transcript.cgpa());
+    return TranscriptData{*student,
+                          programme,
+                          prog.empty() ? "" : colText(prog.front(), "department"),
+                          prog.empty() ? 0.0 : colDouble(prog.front(), "required_credits"),
+                          std::move(transcript),
+                          degreeClass,
+                          std::move(inProgress)};
+}
+
+void TranscriptReport::build()
+{
+    const TranscriptData data = loadTranscript(db_, studentId_);
+    const Student& student = data.student;
+    const Transcript& transcript = data.transcript;
+    studentNumber_ = student.getStudentNumber();
+
+    headerLines_ = {"Name        : " + student.getFullName(),
+                    "Student No. : " + student.getStudentNumber(),
+                    "Programme   : " + data.programme,
+                    "Admitted    : " + std::to_string(student.getAdmissionYear()) +
+                        "      Status: " + student.getStatus()};
+
     table_.setHeaders({"Semester", "Code", "Course title", "Credits", "Grade", "Points"});
     for (const auto& sem : transcript.semesters())
     {
@@ -65,20 +88,17 @@ void TranscriptReport::build()
         table_.addSeparator();
     }
 
-    const double cgpa = transcript.cgpa();
-    const std::string degreeClass = GradeRepository(db_).degreeClassFor(cgpa);
     footerLines_.push_back("Credits completed : " + TextTable::fixed(transcript.totalCredits(), 1) + " of " +
-                           TextTable::fixed(required, 1) + " required");
-    footerLines_.push_back("Cumulative GPA    : " + TextTable::fixed(cgpa));
+                           TextTable::fixed(data.requiredCredits, 1) + " required");
+    footerLines_.push_back("Cumulative GPA    : " + TextTable::fixed(transcript.cgpa()));
     if (!transcript.empty())
-        footerLines_.push_back(std::string(transcript.totalCredits() >= required ? "Degree class      : "
-                                                                                 : "Current standing  : ") +
-                               (degreeClass.empty() ? "Below pass" : degreeClass));
+        footerLines_.push_back(std::string(transcript.totalCredits() >= data.requiredCredits ? "Degree class      : "
+                                                                                              : "Current standing  : ") +
+                               (data.degreeClass.empty() ? "Below pass" : data.degreeClass));
 
     std::string inProgress;
-    for (const auto& e : EnrollmentRepository(db_).findByStudent(studentId_))
-        if (e.status == "Registered")
-            inProgress += (inProgress.empty() ? "" : ", ") + e.courseCode;
+    for (const auto& c : data.inProgress)
+        inProgress += (inProgress.empty() ? "" : ", ") + c;
     if (!inProgress.empty())
         footerLines_.push_back("In progress       : " + inProgress);
 }

@@ -70,6 +70,7 @@ class AdminMenu : public Menu
     void manageSemesters();
     void manageOfferings();
     void manageRegistrations();
+    void manageApprovals();
     // AdminFinanceMenu.cpp
     void manageFees();
     void reports();
@@ -91,6 +92,10 @@ class FacultyMenu : public Menu
     void classList();
     void enterGrades();
     void removeGrade();
+    void assignCourses();
+    void myAssignments();
+    /// Head of department only: approve or reject courses assigned to students.
+    void reviewApprovals();
     /// Lists the lecturer's offerings and lets them pick one of their own. 0 = cancel.
     unsigned int pickMyOffering();
 };
@@ -108,6 +113,7 @@ class StudentMenu : public Menu
   private:
     void myProfile();
     void myTranscript();
+    void myApprovals();
     void registerCourses();
     void myRegistrations();
     void dropCourse();

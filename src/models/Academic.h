@@ -2,7 +2,7 @@
 /**
  * @file Academic.h
  * @brief Plain data classes for the academic catalogue: Programme, Course,
- *        Semester, CourseOffering and Enrollment.
+ *        Semester, CourseOffering, Enrollment and CourseApproval.
  *
  * These mirror one table each. They hold data only; the rules that act on them
  * live in the services (RegistrationService, GradeService) and the SQL lives in
@@ -88,6 +88,37 @@ struct Enrollment
     std::string courseTitle;
     std::string semesterLabel;
     std::string letter; ///< grade letter if graded
+};
+
+/**
+ * A lecturer's request that a student take a course in a semester, and the head
+ * of department's decision on it. Students can only register for Approved courses.
+ */
+struct CourseApproval
+{
+    unsigned int id = 0;
+    unsigned int studentId = 0;
+    unsigned int courseId = 0;
+    unsigned int semesterId = 0;
+    unsigned int assignedBy = 0;     ///< lecturer who assigned the course (0 = unknown)
+    std::string status = "Pending";  ///< Pending, Approved, Rejected
+    unsigned int reviewedBy = 0;     ///< head of department who decided (0 = not yet)
+    std::string remarks;
+
+    // Read-only details joined in by the repository for display.
+    std::string assignedAt;
+    std::string reviewedAt;
+    std::string studentNumber;
+    std::string studentName;
+    std::string courseCode;
+    std::string courseTitle;
+    double credits = 0.0;
+    unsigned int departmentId = 0; ///< the course's department (whose head decides)
+    std::string departmentCode;
+    std::string semesterLabel;
+    std::string assignedByName;
+    std::string reviewedByName;
+
 };
 
 } // namespace uarms

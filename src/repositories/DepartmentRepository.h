@@ -20,7 +20,15 @@ class DepartmentRepository : public Repository<Department>
     bool update(const Department& d) override;
     bool remove(unsigned int id) override;
 
+    /// Appoints a head of department (0 = remove the head).
+    /// @throws ValidationError if the lecturer does not belong to this department.
+    void setHead(unsigned int departmentId, unsigned int facultyId);
+
+    /// Departments the given lecturer is head of (usually zero or one).
+    std::vector<Department> findHeadedBy(unsigned int facultyId);
+
   private:
+    static std::string selectSql();
     static Department fromRow(const Row& row);
 };
 

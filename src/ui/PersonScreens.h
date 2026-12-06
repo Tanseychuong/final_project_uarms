@@ -30,6 +30,7 @@ class StudentScreen : public PersonScreen<Student>
   private:
     void changeStatus();
     void viewEnrollments();
+    void transcriptPdf();
     StudentRepository repo_;
 };
 

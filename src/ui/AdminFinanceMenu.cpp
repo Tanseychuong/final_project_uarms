@@ -5,6 +5,7 @@
 #include "core/Errors.h"
 #include "core/TextTable.h"
 #include "reports/Reports.h"
+#include "reports/TranscriptPdf.h"
 #include "repositories/FeeRepository.h"
 #include "services/FeeService.h"
 #include "ui/ConsoleIO.h"
@@ -83,7 +84,7 @@ void AdminMenu::manageFees()
                      return;
                  p.amount = io::readDouble("Amount (GHS): ", 0.01, 1e7);
                  p.method = io::readChoice("Method: ", FeePayment::methods());
-                 p.reference = io::readLine("Reference / receipt no.: ");
+                 p.reference = io::readLine("Reference / receipt no.: ", "e.g. BNK-88231 (optional)");
                  const unsigned int id = fees.recordPayment(session_, p);
                  io::printSuccess("Payment #" + std::to_string(id) + " recorded.");
              }},
@@ -128,6 +129,16 @@ void AdminMenu::reports()
                                  TranscriptReport r(db_, s->getId());
                                  ui::showReport(r);
                              }
+                         }},
+                        {"Student transcript as PDF (admin only)",
+                         [&] {
+                             auto s = ui::pickStudent(db_);
+                             if (!s)
+                                 return;
+                             const std::string path = TranscriptPdf(db_, session_).exportFor(s->getId());
+                             io::printSuccess("PDF transcript for " + s->getFullName() + " saved to " + path);
+                             if (io::confirm("Open it now?") && !io::openWithDefaultApp(path))
+                                 io::printError("Could not open a PDF viewer. Open the file from the exports folder.");
                          }},
                         {"Graduating list (all programmes)",
                          [&] {

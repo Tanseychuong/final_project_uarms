@@ -37,6 +37,9 @@ void FacultyRepository::insertDetails(const Faculty& f, unsigned int personId)
 
 void FacultyRepository::updateDetails(const Faculty& f)
 {
+    // A lecturer who moves to another department stops being head of the old one.
+    db_.execute("UPDATE departments SET head_faculty_id = NULL WHERE head_faculty_id = ? AND department_id <> ?",
+                {f.getId(), f.getDepartmentId()});
     db_.execute("UPDATE faculty SET staff_number = ?, department_id = ?, academic_rank = ?, "
                 "highest_qualification = ?, specialization = ?, hire_date = ? WHERE person_id = ?",
                 {f.getStaffNumber(), f.getDepartmentId(), f.getAcademicRank(),

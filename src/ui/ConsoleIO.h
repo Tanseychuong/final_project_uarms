@@ -4,8 +4,16 @@
  * @brief Small helpers for safe console input and simple table output.
  *
  * Every reader keeps prompting until the input is valid, so the menus never
- * have to deal with bad input themselves. The "current" parameter used by the
- * edit helpers is shown in brackets; pressing Enter keeps it.
+ * have to deal with bad input themselves.
+ *
+ * Placeholders: in an interactive console every input shows a grey hint inside
+ * the "text box" (e.g. "e.g. CS313", "YYYY-MM-DD", or the current value on an
+ * edit form). The hint disappears as soon as the user types the first
+ * character, so it never has to be erased. Pressing Enter on an untouched box
+ * accepts the default (the current value on edit forms). A hint written in
+ * the prompt itself, such as "Code (e.g. CS): " or "Id (Enter = cancel): ",
+ * is moved into the box automatically.
+ * When input is piped (scripts, tests) the hint is printed in [brackets] instead.
  */
 #include "db/Database.h"
 
@@ -23,13 +31,16 @@ struct EndOfInput
 };
 
 /// Prompt and read a whole line (never leaves junk in std::cin). Surrounding spaces are trimmed.
-std::string readLine(const std::string& prompt);
+/// @param placeholder grey hint shown inside the input until the user starts typing.
+std::string readLine(const std::string& prompt, const std::string& placeholder = "");
 
 /// Like readLine but refuses an empty answer.
-std::string readRequired(const std::string& prompt);
+std::string readRequired(const std::string& prompt, const std::string& placeholder = "");
 
-/// Edit helper: shows "[current]" and returns current if the user just presses Enter.
-std::string readWithDefault(const std::string& prompt, const std::string& current);
+/// Edit helper: shows current as the placeholder and returns it if the user just presses Enter.
+/// Typing anything replaces it (no need to erase it first).
+/// @param hint placeholder used when current is empty (e.g. "e.g. +233 24 000 0000").
+std::string readWithDefault(const std::string& prompt, const std::string& current, const std::string& hint = "");
 
 /// Prompt until the user enters an integer in [min, max].
 int readInt(const std::string& prompt, int min, int max);
@@ -59,6 +70,12 @@ bool confirm(const std::string& question);
 
 /// Read a password without echoing it to the screen (Windows), falls back to plain input.
 std::string readPassword(const std::string& prompt);
+
+/// True when the program talks to a real console (placeholders and masked passwords work).
+bool isInteractive();
+
+/// Opens a file with its default program (e.g. a PDF viewer). Returns false if it could not.
+bool openWithDefaultApp(const std::string& path);
 
 void printHeader(const std::string& title);
 

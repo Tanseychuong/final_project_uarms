@@ -24,9 +24,10 @@ class CourseOfferingRepository : public Repository<CourseOffering>
     std::vector<CourseOffering> findBySemester(unsigned int semesterId);
     /// Only the offerings a given lecturer teaches.
     std::vector<CourseOffering> findByFaculty(unsigned int facultyId);
-    /// Offerings in semesters with registration open, for active courses,
-    /// that the student is not already registered in.
-    std::vector<CourseOffering> findOpenForStudent(unsigned int studentId);
+    /// Offerings in semesters with registration open, for active courses that the
+    /// head of department approved for the student, and that the student has not
+    /// already registered for. semesterId 0 = all open semesters.
+    std::vector<CourseOffering> findOpenForStudent(unsigned int studentId, unsigned int semesterId = 0);
 
   private:
     static std::string selectSql();
