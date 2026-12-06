@@ -8,6 +8,15 @@
 #include "frmGraduatingList.h"
 #include "frmMyCourses.h"
 #include "frmFees.h"
+#include "frmApprovals.h"
+#include "frmRegistration.h"
+#include "CourseRules.h"
+#include "Dashboard.h"
+#include "frmLogin.h"
+#include "frmStudents.h"
+#include "frmFaculty.h"
+#include "frmFeePayments.h"
+#include "frmSemesters.h"
 
 namespace UARMS {
 
@@ -19,33 +28,130 @@ namespace UARMS {
 	using namespace System::Drawing;
 
 	/// <summary>
-	/// Main MDI window. Menus are shown according to the logged-in user's role:
-	///   Student -> Student menu, Faculty -> Faculty menu,
-	///   Admin   -> Administration, System Setup and Reports menus.
+	/// Main MDI window. Nobody gets in without signing in: if no logged-in user is passed in,
+	/// the login form is shown first (and the window closes if the login is cancelled).
+	/// The window shows a dashboard for the type of user (see Dashboard.h).
+	/// Menus are shown according to the logged-in user's role:
+	///   Student -> Student menu, Faculty -> Faculty menu (+ approvals for heads of department),
+	///   Admin   -> everything: the Student menu works on any student (register a student,
+	///              transcripts, fees - the admin never registers themself), the Faculty menu
+	///              covers every class and every approval, plus Administration, Setup and Reports.
 	/// </summary>
 	public ref class frmMain : public System::Windows::Forms::Form
 	{
 		User^ user;              // the authenticated user passed in from mainProgram.cpp
 		bool loggingOut = false;
+		bool notSignedIn = false; // login was cancelled: close without asking
+		Panel^ pnlDashboard;
+		Dashboard^ dashboard;
 
 	public:
 		/// true if the window was closed with File > Log Out (mainProgram then shows the login again)
 		property bool LoggedOut { bool get() { return loggingOut; } }
 
+		/// Opens the login form first, then the main window for whoever signs in.
+		frmMain()
+		{
+			InitializeComponent();
+			Setup(nullptr);
+		}
+
 		frmMain(User^ user)
 		{
 			InitializeComponent();
+			Setup(user);
+		}
+
+	private:
+		void Setup(User^ user)
+		{
+			if (user == nullptr || !user->IsAuthenticated) {
+				frmLogin login;
+				login.ShowDialog();
+				user = login.user;
+			}
 			this->user = user;
+			if (user == nullptr || !user->IsAuthenticated) {
+				notSignedIn = true;   // nothing may be shown without a login
+				this->Load += gcnew EventHandler(this, &frmMain::closeOnLoad);
+				return;
+			}
 
 			tsslUser->Text = "Logged in as: " + user->FullName + " (" + user->Username + ")   |   Role: " + user->Role.ToString();
 
-			// Role-based access: each role only sees its own menus
-			studentToolStripMenuItem->Visible = user->IsStudent;
-			facultyToolStripMenuItem->Visible = user->IsFaculty;
+			// Role-based access: students and lecturers see their own menu; the admin sees all of them
+			studentToolStripMenuItem->Visible = user->IsStudent || user->IsAdmin;
+			facultyToolStripMenuItem->Visible = user->IsFaculty || user->IsAdmin;
 			administrationToolStripMenuItem->Visible = user->IsAdmin;
 			systemSetupToolStripMenuItem->Visible = user->IsAdmin;
 			reportsToolStripMenuItem->Visible = user->IsAdmin;
+
+			// Course approvals: lecturers assign, heads of department / the admin approve
+			ToolStripMenuItem^ approvals = gcnew ToolStripMenuItem(L"Course Approvals", nullptr,
+				gcnew EventHandler(this, &frmMain::approvalsToolStripMenuItem_Click));
+			facultyToolStripMenuItem->DropDownItems->Add(approvals);
+
+			if (user->IsAdmin) {
+				// the admin acts on behalf of students and lecturers, never as one
+				studentToolStripMenuItem->Text = L"Students";
+				registerCoursesToolStripMenuItem->Text = L"Register a Student for Courses";
+				myTranscriptToolStripMenuItem->Text = L"Student Transcripts";
+				myFeesToolStripMenuItem->Text = L"Student Fees";
+				facultyToolStripMenuItem->Text = L"Teaching";
+				myCoursesToolStripMenuItem->Text = L"All Courses && Class Lists";
+				approvals->Text = L"Course Approvals (approve / assign)";
+			}
+			else if (user->IsFaculty && CourseRules::HeadedDepartments(user)->Length > 0) {
+				approvals->Text = L"Course Approvals (head of department)";
+			}
+
+			BuildDashboard(approvals);
 		}
+
+		/// The home screen: figures, quick actions and a list for the logged-in type of user.
+		void BuildDashboard(ToolStripMenuItem^ approvals)
+		{
+			pnlDashboard = gcnew Panel();
+			pnlDashboard->Dock = DockStyle::Fill;
+			this->Controls->Add(pnlDashboard);
+			pnlDashboard->BringToFront();   // fill the space between the menu and the status bar
+
+			try {
+				dashboard = gcnew Dashboard(pnlDashboard, user);
+			}
+			catch (Exception^ ex) {
+				MessageBox::Show(Db::FriendlyError(ex), "Dashboard", MessageBoxButtons::OK, MessageBoxIcon::Warning);
+				return;
+			}
+			if (user->IsAdmin) {
+				dashboard->AddAction(L"Register a student", registerCoursesToolStripMenuItem);
+				dashboard->AddAction(L"Course approvals", approvals);
+				dashboard->AddAction(L"Student transcripts", transcriptToolStripMenuItem);
+				dashboard->AddAction(L"Student fees", myFeesToolStripMenuItem);
+				dashboard->AddAction(L"Courses", coursesToolStripMenuItem);
+				dashboard->AddAction(L"Graduating list", graduatingListToolStripMenuItem);
+			}
+			else if (user->IsFaculty) {
+				dashboard->AddAction(L"My courses and class lists", myCoursesToolStripMenuItem);
+				dashboard->AddAction(L"Enter grades", enterGradesToolStripMenuItem);
+				dashboard->AddAction(L"Course approvals", approvals);
+			}
+			else {
+				dashboard->AddAction(L"Register courses", registerCoursesToolStripMenuItem);
+				dashboard->AddAction(L"My transcript", myTranscriptToolStripMenuItem);
+				dashboard->AddAction(L"My fees", myFeesToolStripMenuItem);
+			}
+			// refresh the figures whenever the window comes back (e.g. after a form was closed)
+			this->Activated += gcnew EventHandler(this, &frmMain::refreshDashboard);
+		}
+
+		void refreshDashboard(Object^, EventArgs^) {
+			if (dashboard != nullptr) dashboard->Refresh();
+		}
+
+		void closeOnLoad(Object^, EventArgs^) { this->Close(); }
+
+	public:
 
 	protected:
 		~frmMain()
@@ -171,7 +277,7 @@ namespace UARMS {
 			this->registerCoursesToolStripMenuItem->Name = L"registerCoursesToolStripMenuItem";
 			this->registerCoursesToolStripMenuItem->Size = System::Drawing::Size(224, 26);
 			this->registerCoursesToolStripMenuItem->Text = L"Register Courses";
-			this->registerCoursesToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->registerCoursesToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::registerCoursesToolStripMenuItem_Click);
 			//
 			// myTranscriptToolStripMenuItem
 			//
@@ -209,7 +315,7 @@ namespace UARMS {
 			this->enterGradesToolStripMenuItem->Name = L"enterGradesToolStripMenuItem";
 			this->enterGradesToolStripMenuItem->Size = System::Drawing::Size(260, 26);
 			this->enterGradesToolStripMenuItem->Text = L"Enter Grades";
-			this->enterGradesToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->enterGradesToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::myCoursesToolStripMenuItem_Click);
 			//
 			// administrationToolStripMenuItem
 			//
@@ -226,14 +332,14 @@ namespace UARMS {
 			this->studentsToolStripMenuItem->Name = L"studentsToolStripMenuItem";
 			this->studentsToolStripMenuItem->Size = System::Drawing::Size(260, 26);
 			this->studentsToolStripMenuItem->Text = L"Register Students";
-			this->studentsToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->studentsToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::studentsToolStripMenuItem_Click);
 			//
 			// facultyMembersToolStripMenuItem
 			//
 			this->facultyMembersToolStripMenuItem->Name = L"facultyMembersToolStripMenuItem";
 			this->facultyMembersToolStripMenuItem->Size = System::Drawing::Size(260, 26);
 			this->facultyMembersToolStripMenuItem->Text = L"Register Faculty";
-			this->facultyMembersToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->facultyMembersToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::facultyMembersToolStripMenuItem_Click);
 			//
 			// adminStaffToolStripMenuItem
 			//
@@ -247,7 +353,7 @@ namespace UARMS {
 			this->feePaymentsToolStripMenuItem->Name = L"feePaymentsToolStripMenuItem";
 			this->feePaymentsToolStripMenuItem->Size = System::Drawing::Size(260, 26);
 			this->feePaymentsToolStripMenuItem->Text = L"Fee Payments";
-			this->feePaymentsToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->feePaymentsToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::feePaymentsToolStripMenuItem_Click);
 			//
 			// systemSetupToolStripMenuItem
 			//
@@ -285,7 +391,7 @@ namespace UARMS {
 			this->semestersToolStripMenuItem->Name = L"semestersToolStripMenuItem";
 			this->semestersToolStripMenuItem->Size = System::Drawing::Size(260, 26);
 			this->semestersToolStripMenuItem->Text = L"Semesters && Course Offerings";
-			this->semestersToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::notAvailable_Click);
+			this->semestersToolStripMenuItem->Click += gcnew System::EventHandler(this, &frmMain::semestersToolStripMenuItem_Click);
 			//
 			// reportsToolStripMenuItem
 			//
@@ -353,7 +459,7 @@ namespace UARMS {
 
 	// Confirm before closing the application (not asked when logging out)
 	private: System::Void frmMain_FormClosing(System::Object^ sender, System::Windows::Forms::FormClosingEventArgs^ e) {
-		if (loggingOut) return;
+		if (loggingOut || notSignedIn) return;
 		if (MessageBox::Show("Do you want to exit?", "Confirm Exit", MessageBoxButtons::YesNo,
 			MessageBoxIcon::Question) != System::Windows::Forms::DialogResult::Yes) {
 			e->Cancel = true;
@@ -368,6 +474,22 @@ namespace UARMS {
 
 	private: System::Void exitToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
 		this->Close();
+	}
+
+	// ---- Administration (Admin) ------------------------------------------------
+	private: System::Void studentsToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmStudents frm(user);
+		frm.ShowDialog(this);
+	}
+
+	private: System::Void facultyMembersToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmFaculty frm(user);
+		frm.ShowDialog(this);
+	}
+
+	private: System::Void feePaymentsToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmFeePayments frm(user);
+		frm.ShowDialog(this);
 	}
 
 	// ---- System Setup (Admin) ------------------------------------------------
@@ -386,6 +508,11 @@ namespace UARMS {
 		frm.ShowDialog(this);
 	}
 
+	private: System::Void semestersToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmSemesters frm(user);
+		frm.ShowDialog(this);
+	}
+
 	// ---- Reports ------------------------------------------------------------------
 	// Admin: any student. Student: frmTranscript locks itself to the logged-in student.
 	private: System::Void transcriptToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
@@ -401,6 +528,17 @@ namespace UARMS {
 	// ---- Faculty / Student ------------------------------------------------------
 	private: System::Void myCoursesToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
 		frmMyCourses frm(user);
+		frm.ShowDialog(this);
+	}
+
+	// Student: register myself. Admin: register any student (frmRegistration checks the role).
+	private: System::Void registerCoursesToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmRegistration frm(user);
+		frm.ShowDialog(this);
+	}
+
+	private: System::Void approvalsToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e) {
+		frmApprovals frm(user);
 		frm.ShowDialog(this);
 	}
 

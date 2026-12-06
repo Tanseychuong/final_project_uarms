@@ -28,7 +28,9 @@ namespace UARMS {
 		property String^ PersonType { virtual String^ get() override { return "Faculty"; } }
 
 		virtual String^ Describe() override {
-			return Person::Describe() + " - " + AcademicRank + ", " + Specialization;
+			// the specialization is optional, so only add it when there is one
+			return Person::Describe() + " - " + AcademicRank
+				+ (String::IsNullOrWhiteSpace(Specialization) ? "" : ", " + Specialization);
 		}
 
 		virtual String^ Validate() override {

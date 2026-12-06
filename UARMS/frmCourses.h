@@ -1,4 +1,5 @@
 #pragma once
+#include "Placeholder.h"
 #include "User.h"
 #include "Db.h"
 
@@ -25,6 +26,10 @@ namespace UARMS {
 		frmCourses(User^ user)
 		{
 			InitializeComponent();
+			Placeholder::Set(txtCode, L"e.g. CS313");
+			Placeholder::Set(txtTitle, L"Type the course title");
+			Placeholder::Set(txtDescription, L"Short description of the course (optional)");
+			Placeholder::Set(txtSearch, L"Search by code or title");
 			this->user = user;
 			LoadDepartments();
 			LoadData();
@@ -119,13 +124,11 @@ namespace UARMS {
             // txtCode
             //
             this->txtCode->CharacterCasing = System::Windows::Forms::CharacterCasing::Upper;
-            this->txtCode->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtCode->Location = System::Drawing::Point(150, 65);
             this->txtCode->MaxLength = 15;
             this->txtCode->Name = L"txtCode";
             this->txtCode->Size = System::Drawing::Size(130, 30);
             this->txtCode->TabIndex = 3;
-            this->txtCode->Text = L"ENTER CODE";
             //
             // label3
             //
@@ -171,13 +174,11 @@ namespace UARMS {
             //
             // txtTitle
             //
-            this->txtTitle->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtTitle->Location = System::Drawing::Point(150, 105);
             this->txtTitle->MaxLength = 150;
             this->txtTitle->Name = L"txtTitle";
             this->txtTitle->Size = System::Drawing::Size(610, 30);
             this->txtTitle->TabIndex = 8;
-            this->txtTitle->Text = L"Type the course title here";
             //
             // label5
             //
@@ -190,14 +191,12 @@ namespace UARMS {
             //
             // txtDescription
             //
-            this->txtDescription->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtDescription->Location = System::Drawing::Point(150, 145);
             this->txtDescription->Multiline = true;
             this->txtDescription->Name = L"txtDescription";
             this->txtDescription->ScrollBars = System::Windows::Forms::ScrollBars::Vertical;
             this->txtDescription->Size = System::Drawing::Size(610, 56);
             this->txtDescription->TabIndex = 10;
-            this->txtDescription->Text = L"Type here";
             this->txtDescription->TextChanged +=
                 gcnew System::EventHandler(this, &frmCourses::txtDescription_TextChanged);
             //
@@ -256,12 +255,10 @@ namespace UARMS {
             //
             // txtSearch
             //
-            this->txtSearch->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtSearch->Location = System::Drawing::Point(150, 267);
             this->txtSearch->Name = L"txtSearch";
             this->txtSearch->Size = System::Drawing::Size(300, 30);
             this->txtSearch->TabIndex = 16;
-            this->txtSearch->Text = L"Type text here";
             this->txtSearch->TextChanged +=
                 gcnew System::EventHandler(this, &frmCourses::txtSearch_TextChanged);
             //

@@ -1,4 +1,5 @@
 #pragma once
+#include "Placeholder.h"
 #include "User.h"
 #include "Db.h"
 
@@ -24,6 +25,8 @@ namespace UARMS {
 		frmProgrammes(User^ user)
 		{
 			InitializeComponent();
+			Placeholder::Set(txtCode, L"e.g. BSCS");
+			Placeholder::Set(txtProgramme, L"Type the programme name");
 			this->user = user;
 			LoadDepartments();
 			LoadData();

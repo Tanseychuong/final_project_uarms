@@ -1,4 +1,5 @@
 #pragma once
+#include "Placeholder.h"
 #include "User.h"
 #include "Db.h"
 
@@ -24,6 +25,8 @@ namespace UARMS {
 		frmLogin(void)
 		{
 			InitializeComponent();
+			Placeholder::Set(txtUsername, L"Type your username");
+			Placeholder::Set(txtPassword, L"Type your password");
 		}
 
 	protected:
@@ -72,6 +75,7 @@ namespace UARMS {
             this->lblTitle->Size = System::Drawing::Size(142, 46);
             this->lblTitle->TabIndex = 0;
             this->lblTitle->Text = L"UARMS";
+            this->lblTitle->Click += gcnew System::EventHandler(this, &frmLogin::lblTitle_Click);
             //
             // lblSubtitle
             //
@@ -103,23 +107,19 @@ namespace UARMS {
             //
             // txtUsername
             //
-            this->txtUsername->ForeColor = System::Drawing::SystemColors::ScrollBar;
+            this->txtUsername->CausesValidation = false;
             this->txtUsername->Location = System::Drawing::Point(150, 114);
             this->txtUsername->Name = L"txtUsername";
             this->txtUsername->Size = System::Drawing::Size(250, 30);
             this->txtUsername->TabIndex = 3;
-            this->txtUsername->Text = L"Type username here";
             //
             // txtPassword
             //
-            this->txtPassword->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtPassword->Location = System::Drawing::Point(150, 157);
-            this->txtPassword->Multiline = true;
             this->txtPassword->Name = L"txtPassword";
             this->txtPassword->PasswordChar = '*';
             this->txtPassword->Size = System::Drawing::Size(250, 30);
             this->txtPassword->TabIndex = 5;
-            this->txtPassword->Text = L"Type your password here";
             this->txtPassword->UseSystemPasswordChar = true;
             //
             // btnLogin
@@ -239,5 +239,8 @@ namespace UARMS {
 				MessageBoxButtons::OK, MessageBoxIcon::Error);
 		}
 	}
-	};
-}
+
+    private:
+      System::Void lblTitle_Click(System::Object ^ sender, System::EventArgs ^ e) {}
+    };
+    }

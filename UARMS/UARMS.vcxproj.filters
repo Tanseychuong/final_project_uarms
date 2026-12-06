@@ -21,6 +21,7 @@
   <ItemGroup>
     <ClInclude Include="Db.h"><Filter>Classes</Filter></ClInclude>
     <ClInclude Include="GridExport.h"><Filter>Classes</Filter></ClInclude>
+    <ClInclude Include="Placeholder.h"><Filter>Classes</Filter></ClInclude>
     <ClInclude Include="User.h"><Filter>Classes</Filter></ClInclude>
     <ClInclude Include="Person.h"><Filter>Classes</Filter></ClInclude>
     <ClInclude Include="Student.h"><Filter>Classes</Filter></ClInclude>
@@ -34,6 +35,14 @@
     <ClInclude Include="frmTranscript.h"><Filter>Forms</Filter></ClInclude>
     <ClInclude Include="frmGraduatingList.h"><Filter>Forms</Filter></ClInclude>
     <ClInclude Include="frmMyCourses.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmStudents.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmFaculty.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmFeePayments.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmSemesters.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmApprovals.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="frmRegistration.h"><Filter>Forms</Filter></ClInclude>
+    <ClInclude Include="CourseRules.h"><Filter>Classes</Filter></ClInclude>
+    <ClInclude Include="Dashboard.h"><Filter>Classes</Filter></ClInclude>
     <ClInclude Include="frmFees.h"><Filter>Forms</Filter></ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -45,6 +54,12 @@
     <EmbeddedResource Include="frmTranscript.resx"><Filter>Resource Files</Filter></EmbeddedResource>
     <EmbeddedResource Include="frmGraduatingList.resx"><Filter>Resource Files</Filter></EmbeddedResource>
     <EmbeddedResource Include="frmMyCourses.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmStudents.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmFaculty.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmFeePayments.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmSemesters.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmApprovals.resx"><Filter>Resource Files</Filter></EmbeddedResource>
+    <EmbeddedResource Include="frmRegistration.resx"><Filter>Resource Files</Filter></EmbeddedResource>
     <EmbeddedResource Include="frmFees.resx"><Filter>Resource Files</Filter></EmbeddedResource>
   </ItemGroup>
   <ItemGroup>

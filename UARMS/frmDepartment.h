@@ -1,4 +1,5 @@
 #pragma once
+#include "Placeholder.h"
 #include "User.h"
 #include "Db.h"
 
@@ -25,6 +26,9 @@ namespace UARMS {
 		frmDepartment(User^ user)
 		{
 			InitializeComponent();
+			Placeholder::Set(txtCode, L"e.g. CS");
+			Placeholder::Set(txtDepartment, L"Type the department name");
+			Placeholder::Set(txtFind, L"Department ID");
 			this->user = user;
 			LoadData();   // populate the DataGridView when the form opens
 		}
@@ -86,13 +90,11 @@ namespace UARMS {
             // txtCode
             //
             this->txtCode->CharacterCasing = System::Windows::Forms::CharacterCasing::Upper;
-            this->txtCode->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtCode->Location = System::Drawing::Point(150, 25);
             this->txtCode->MaxLength = 10;
             this->txtCode->Name = L"txtCode";
             this->txtCode->Size = System::Drawing::Size(120, 30);
             this->txtCode->TabIndex = 1;
-            this->txtCode->Text = L"TYPE CODE";
             //
             // label3
             //
@@ -105,13 +107,11 @@ namespace UARMS {
             //
             // txtDepartment
             //
-            this->txtDepartment->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtDepartment->Location = System::Drawing::Point(150, 65);
             this->txtDepartment->MaxLength = 100;
             this->txtDepartment->Name = L"txtDepartment";
             this->txtDepartment->Size = System::Drawing::Size(520, 30);
             this->txtDepartment->TabIndex = 3;
-            this->txtDepartment->Text = L"Type department here";
             //
             // btnSave
             //
@@ -201,12 +201,10 @@ namespace UARMS {
             //
             // txtFind
             //
-            this->txtFind->ForeColor = System::Drawing::SystemColors::ScrollBar;
             this->txtFind->Location = System::Drawing::Point(515, 447);
             this->txtFind->Name = L"txtFind";
             this->txtFind->Size = System::Drawing::Size(120, 30);
             this->txtFind->TabIndex = 10;
-            this->txtFind->Text = L"Search";
             //
             // btnFind
             //

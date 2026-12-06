@@ -136,6 +136,7 @@
   <ItemGroup>
     <ClInclude Include="Db.h" />
     <ClInclude Include="GridExport.h" />
+    <ClInclude Include="Placeholder.h" />
     <ClInclude Include="User.h" />
     <ClInclude Include="Person.h" />
     <ClInclude Include="Student.h" />
@@ -163,6 +164,26 @@
       <FileType>CppForm</FileType>
     </ClInclude>
     <ClInclude Include="frmMyCourses.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="frmApprovals.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="frmRegistration.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="CourseRules.h" />
+    <ClInclude Include="Dashboard.h" />
+    <ClInclude Include="frmStudents.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="frmFaculty.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="frmFeePayments.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="frmSemesters.h">
       <FileType>CppForm</FileType>
     </ClInclude>
     <ClInclude Include="frmFees.h">
@@ -193,6 +214,24 @@
     </EmbeddedResource>
     <EmbeddedResource Include="frmMyCourses.resx">
       <DependentUpon>frmMyCourses.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmApprovals.resx">
+      <DependentUpon>frmApprovals.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmRegistration.resx">
+      <DependentUpon>frmRegistration.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmStudents.resx">
+      <DependentUpon>frmStudents.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmFaculty.resx">
+      <DependentUpon>frmFaculty.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmFeePayments.resx">
+      <DependentUpon>frmFeePayments.h</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="frmSemesters.resx">
+      <DependentUpon>frmSemesters.h</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="frmFees.resx">
       <DependentUpon>frmFees.h</DependentUpon>
