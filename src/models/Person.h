@@ -1,80 +1,55 @@
 #pragma once
-/**
- * @file Person.h
- * @brief Abstract base class for every human user of UARMS.
- *
- * Student, Faculty and AdminStaff inherit from Person (required by the brief).
- * Shared personal details live here; each subclass adds its own fields and
- * overrides the pure virtual functions (polymorphism).
- */
-#include <iosfwd>
-#include <string>
+// =============================================================================
+// Person (Figure 4): abstract base class of Student, Faculty and AdminStaff.
+// It holds the attributes every application form asks for and defines the
+// polymorphic interface (getRole, validate, displayProfile).
+// =============================================================================
+#include "core/Enums.h"
+#include "models/ValueObjects.h"
 
-namespace uarms
+namespace UARMS
 {
-
-enum class Role
-{
-    Student,
-    Faculty,
-    Admin
-};
-
-std::string toString(Role role);
-
-class Person
+public ref class Person abstract
 {
   public:
-    Person() = default;
-    Person(std::string firstName, std::string lastName, std::string email);
-    virtual ~Person() = default;
+    virtual ~Person() {}
 
-    // --- Polymorphic interface -------------------------------------------
-    virtual Role getRole() const = 0;
-    /// Prints a human-readable profile (each subclass adds its own fields).
-    virtual void display(std::ostream& out) const;
-    /// Checks required fields before saving. Subclasses call the base version first.
-    /// @throws ValidationError naming the first missing/invalid field.
-    virtual void validate() const;
+    /// Primary key in the subtype's table (students.student_id, faculty.faculty_id or admin_staff.admin_id).
+    property int PersonId;
+    property System::String^ Title;
+    property System::String^ FirstName;
+    property System::String^ MiddleName;
+    property System::String^ LastName;
+    property UARMS::Gender PersonGender;
+    property System::Nullable<System::DateTime> DateOfBirth;
+    property System::String^ Nationality;
+    property System::String^ Email;
+    property System::String^ Phone;
+    property UARMS::Address^ HomeAddress;
 
-    // --- Getters / setters (encapsulation) -------------------------------
-    unsigned int getId() const { return id_; }
-    void setId(unsigned int id) { id_ = id; }
+    /// "Title First Middle Last" without the empty parts.
+    System::String^ getFullName();
+    /// Whole years since DateOfBirth (0 if unknown).
+    int getAge();
 
-    const std::string& getFirstName() const { return firstName_; }
-    void setFirstName(const std::string& v) { firstName_ = v; }
-    const std::string& getMiddleName() const { return middleName_; }
-    void setMiddleName(const std::string& v) { middleName_ = v; }
-    const std::string& getLastName() const { return lastName_; }
-    void setLastName(const std::string& v) { lastName_ = v; }
-    std::string getFullName() const;
+    /// Checks the fields; on failure returns false and getValidationError() says why.
+    virtual bool validate();
+    System::String^ getValidationError() { return validationError; }
 
-    const std::string& getDateOfBirth() const { return dateOfBirth_; }
-    void setDateOfBirth(const std::string& v) { dateOfBirth_ = v; }
-    const std::string& getGender() const { return gender_; }
-    void setGender(const std::string& v) { gender_ = v; }
-    const std::string& getNationality() const { return nationality_; }
-    void setNationality(const std::string& v) { nationality_ = v; }
-    const std::string& getEmail() const { return email_; }
-    void setEmail(const std::string& v);
-    const std::string& getPhone() const { return phone_; }
-    void setPhone(const std::string& v) { phone_ = v; }
-    const std::string& getAddress() const { return address_; }
-    void setAddress(const std::string& v) { address_ = v; }
+    /// Which role this kind of person has in the system.
+    virtual Role getRole() abstract;
+
+    /// Writes a readable profile; subclasses add their own fields.
+    virtual void displayProfile(System::Text::StringBuilder^ out);
+
+    virtual System::String^ ToString() override { return getFullName(); }
 
   protected:
-    unsigned int id_ = 0; ///< persons.person_id (0 = not yet saved)
-    std::string firstName_;
-    std::string middleName_;
-    std::string lastName_;
-    std::string dateOfBirth_; ///< YYYY-MM-DD
-    std::string gender_;
-    std::string nationality_;
-    std::string email_;
-    std::string phone_;
-    std::string address_;
+    Person();
+    bool fail(System::String^ message);
+    static bool isValidEmail(System::String^ email);
+    static void line(System::Text::StringBuilder^ out, System::String^ label, System::String^ value);
+
+    System::String^ validationError;
 };
-
-std::ostream& operator<<(std::ostream& out, const Person& p);
-
-} // namespace uarms
+} // namespace UARMS

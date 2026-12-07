@@ -1,70 +1,79 @@
 #include "models/Person.h"
 
-#include "core/Errors.h"
+using namespace System;
+using namespace System::Text;
+using namespace System::Text::RegularExpressions;
 
-#include <ostream>
-#include <utility>
-
-namespace uarms
+namespace UARMS
 {
-
-std::string toString(Role role)
+Person::Person()
 {
-    switch (role)
-    {
-    case Role::Student: return "Student";
-    case Role::Faculty: return "Faculty";
-    case Role::Admin: return "Admin";
-    }
-    return "Unknown";
+    HomeAddress = gcnew UARMS::Address();
+    PersonGender = UARMS::Gender::Unspecified;
 }
 
-Person::Person(std::string firstName, std::string lastName, std::string email)
-    : firstName_(std::move(firstName)), lastName_(std::move(lastName))
+String^ Person::getFullName()
 {
-    setEmail(email);
+    auto parts = gcnew Collections::Generic::List<String^>();
+    for each (String^ p in gcnew array<String^>{Title, FirstName, MiddleName, LastName})
+        if (!String::IsNullOrWhiteSpace(p))
+            parts->Add(p->Trim());
+    return String::Join(" ", parts);
 }
 
-std::string Person::getFullName() const
+int Person::getAge()
 {
-    return middleName_.empty() ? firstName_ + " " + lastName_
-                               : firstName_ + " " + middleName_ + " " + lastName_;
+    if (!DateOfBirth.HasValue)
+        return 0;
+    DateTime today = DateTime::Today;
+    int age = today.Year - DateOfBirth.Value.Year;
+    if (DateOfBirth.Value.Date > today.AddYears(-age))
+        --age; // birthday not reached yet this year
+    return age;
 }
 
-void Person::setEmail(const std::string& v)
+bool Person::fail(String^ message)
 {
-    const auto at = v.find('@');
-    if (!v.empty() && (at == std::string::npos || at == 0 || v.find('.', at) == std::string::npos))
-        throw ValidationError("Invalid email address: " + v);
-    email_ = v;
+    validationError = message;
+    return false;
 }
 
-void Person::display(std::ostream& out) const
+bool Person::isValidEmail(String^ email)
 {
-    out << "Name        : " << getFullName() << '\n'
-        << "Role        : " << toString(getRole()) << '\n'
-        << "Email       : " << email_ << '\n'
-        << "Phone       : " << phone_ << '\n'
-        << "Gender      : " << gender_ << '\n'
-        << "Nationality : " << nationality_ << '\n';
+    return !String::IsNullOrWhiteSpace(email) && Regex::IsMatch(email->Trim(), "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 }
 
-void Person::validate() const
+bool Person::validate()
 {
-    if (firstName_.empty())
-        throw ValidationError("First name is required.");
-    if (lastName_.empty())
-        throw ValidationError("Last name is required.");
-    if (email_.empty())
-        throw ValidationError("Email is required.");
-    if (!gender_.empty() && gender_ != "Male" && gender_ != "Female" && gender_ != "Other")
-        throw ValidationError("Gender must be Male, Female or Other.");
+    validationError = nullptr;
+    if (String::IsNullOrWhiteSpace(FirstName))
+        return fail("First name is required.");
+    if (String::IsNullOrWhiteSpace(LastName))
+        return fail("Last name is required.");
+    if (!isValidEmail(Email))
+        return fail("A valid email address is required (e.g. name@example.com).");
+    if (DateOfBirth.HasValue && DateOfBirth.Value > DateTime::Today)
+        return fail("Date of birth cannot be in the future.");
+    if (!String::IsNullOrWhiteSpace(Phone) && !Regex::IsMatch(Phone, "^[+0-9 ()-]{7,25}$"))
+        return fail("Phone number may only contain digits, spaces, +, - and brackets.");
+    return true;
 }
 
-std::ostream& operator<<(std::ostream& out, const Person& p)
+void Person::line(StringBuilder^ out, String^ label, String^ value)
 {
-    p.display(out);
-    return out;
+    out->AppendLine(label->PadRight(24) + (String::IsNullOrWhiteSpace(value) ? "-" : value));
 }
 
-} // namespace uarms
+void Person::displayProfile(StringBuilder^ out)
+{
+    line(out, "Name", getFullName());
+    line(out, "Role", EnumText::toText(getRole()));
+    line(out, "Gender", EnumText::toText(PersonGender));
+    line(out, "Date of birth",
+         DateOfBirth.HasValue ? DateOfBirth.Value.ToString("dd MMM yyyy") + "  (age " + getAge().ToString() + ")" : "");
+    line(out, "Nationality", Nationality);
+    line(out, "Email", Email);
+    line(out, "Phone", Phone);
+    line(out, "Address", HomeAddress->toString());
+}
+} // namespace UARMS

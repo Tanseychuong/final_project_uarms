@@ -1,37 +1,41 @@
 #pragma once
-/**
- * @file AdminStaff.h
- * @brief Registry / administrative staff who manage records.
- */
+// =============================================================================
+// AdminStaff (Figure 4): Registry staff. Captures student records, records
+// fee payments and generates transcripts and the graduating list.
+// =============================================================================
 #include "models/Person.h"
 
-namespace uarms
+namespace UARMS
 {
+ref class Student;
+ref class Programme;
+ref class FeePayment;
+ref class TranscriptReport;
+ref class GraduatingListReport;
 
-class AdminStaff : public Person
+public ref class AdminStaff : public Person
 {
   public:
-    using Person::Person;
+    AdminStaff();
 
-    Role getRole() const override { return Role::Admin; }
-    void display(std::ostream& out) const override;
-    /// Adds the staff checks (staff number, office).
-    void validate() const override;
+    property System::String^ StaffId; ///< e.g. ADM-001
+    property System::String^ JobTitle;
+    property AdminUnit Unit;
+    property System::Nullable<System::DateTime> DateEmployed;
+    property System::String^ HighestQualification;
+    property bool IsActive;
 
-    const std::string& getStaffNumber() const { return staffNumber_; }
-    void setStaffNumber(const std::string& v) { staffNumber_ = v; }
-    const std::string& getOffice() const { return office_; }
-    void setOffice(const std::string& v) { office_ = v; }
-    const std::string& getPosition() const { return position_; }
-    void setPosition(const std::string& v) { position_ = v; }
-    const std::string& getHireDate() const { return hireDate_; }
-    void setHireDate(const std::string& v) { hireDate_ = v; }
+    virtual Role getRole() override { return Role::Admin; }
+    virtual bool validate() override;
+    virtual void displayProfile(System::Text::StringBuilder^ out) override;
 
-  private:
-    std::string staffNumber_;
-    std::string office_ = "Registry";
-    std::string position_;
-    std::string hireDate_;
+    /// Saves a new student from the admission form, or updates an existing one (UC13).
+    void captureStudent(Student^ student);
+    /// Records a fee payment (UC18).
+    void recordPayment(FeePayment^ payment);
+    /// Builds a student's transcript (UC19).
+    TranscriptReport^ generateTranscript(Student^ student);
+    /// Builds the graduating list; year 0 / programme nullptr = all (UC20).
+    GraduatingListReport^ generateGraduatingList(int year, Programme^ programme);
 };
-
-} // namespace uarms
+} // namespace UARMS

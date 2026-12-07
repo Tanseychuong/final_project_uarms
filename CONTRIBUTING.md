@@ -40,12 +40,12 @@ Commit small and often. Pull `main` into your branch before opening a PR (`git p
 ## Avoiding merge conflicts
 
 - Claim a task in [`docs/PLAN.md`](docs/PLAN.md) before starting.
-- `src/ui/Menus.cpp` and `database/schema.sql` are shared hot spots. Keep your edits there small and merge them quickly.
+- `src/ui/Forms.h`, `src/ui/MainForms.cpp` (menus), `src/data/Repositories.h` and `database/schema.sql` are shared hot spots. Keep your edits there small and merge them quickly.
 - Put new logic in **new files** (your own repository/service class) rather than growing shared ones.
 
 ## Code style
 
-- C++17, 4-space indent, braces on their own line (see `.clang-format`; in VS use *Ctrl+K, Ctrl+D* to format).
+- C++/CLI (C++17), 4-space indent, braces on their own line (see `.clang-format`; in VS use *Ctrl+K, Ctrl+D* to format).
 - Classes `PascalCase`; functions and variables `camelCase`; private members end in `_` (`studentNumber_`).
 - Everything goes in `namespace uarms`.
 - Each header starts with a `/** @file ... @brief ... */` comment, and public methods get a one-line `///` comment. Documentation is 10% of the grade.

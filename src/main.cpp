@@ -1,64 +1,54 @@
-/**
- * @file main.cpp
- * @brief Entry point for UARMS: connect to MySQL, log in, show the role's menu.
- *
- * Usage:  uarms.exe [path/to/db.ini]     (default: config/db.ini)
- */
-#include "core/Config.h"
-#include "db/Database.h"
+// =============================================================================
+// UARMS - University Academic Records Management System
+// Entry point: read the database settings, then show the login window and,
+// after a successful login, the main window for that user's role. Logging
+// out returns to the login window.
+// =============================================================================
+#include "core/Exceptions.h"
+#include "data/DatabaseManager.h"
+#include "data/Repositories.h"
 #include "services/AuthService.h"
-#include "ui/ConsoleIO.h"
-#include "ui/Menus.h"
+#include "SelfTest.h"
+#include "ui/Forms.h"
 
-#include <iostream>
+using namespace System;
+using namespace System::Windows::Forms;
+using namespace UARMS;
 
-using namespace uarms;
-
-int main(int argc, char* argv[])
+[STAThread]
+int main(array<String^>^ args)
 {
-    const std::string configPath = argc > 1 ? argv[1] : "config/db.ini";
-    constexpr int kMaxFailedLogins = 5; // slows down password guessing
+    Application::EnableVisualStyles();
+    Application::SetCompatibleTextRenderingDefault(false);
 
     try
     {
-        Database db(Config::loadDbConfig(configPath));
-        std::cout << "Connected to MySQL " << db.serverVersion() << '\n';
-
-        AuthService auth(db);
-        int failures = 0;
-        while (true)
-        {
-            io::printHeader("UARMS - University Academic Record Management System");
-            std::cout << "(leave username empty to exit)\n";
-            const std::string username = io::readLine("Username: ");
-            if (username.empty())
-                break;
-            const std::string password = io::readPassword("Password: ");
-
-            auto session = auth.login(username, password);
-            if (!session)
-            {
-                std::cout << "Invalid username or password.\n";
-                if (++failures >= kMaxFailedLogins)
-                {
-                    std::cout << "Too many failed attempts. Exiting.\n";
-                    return 2;
-                }
-                continue;
-            }
-            failures = 0;
-            std::cout << "Welcome, " << session->fullName << " (" << toString(session->role) << ").\n";
-            Menu::forSession(db, *session)->run();
-        }
+        // config/db.ini holds host, port, database, user and password.
+        String^ cs = DatabaseManager::loadConnectionString(DatabaseManager::findConfigFile());
+        if (args->Length > 0 && args[0] == "--selftest")
+            return SelfTest::run(cs, args); // developer check, see SelfTest.h
+        DatabaseManager::configure(cs);
     }
-    catch (const io::EndOfInput&)
+    catch (Exception^ e)
     {
-        std::cout << "\nInput closed. Goodbye.\n";
-    }
-    catch (const std::exception& e)
-    {
-        std::cerr << "Fatal error: " << e.what() << '\n';
+        MessageBox::Show("Cannot read the database settings.\n\n" + e->Message +
+                             "\n\nCopy config/db.example.ini to config/db.ini and fill in your MySQL details.",
+                         "UARMS", MessageBoxButtons::OK, MessageBoxIcon::Error);
         return 1;
+    }
+
+    auto auth = AuthService::getInstance();
+    while (true)
+    {
+        auto login = gcnew LoginForm();
+        if (login->ShowDialog() != DialogResult::OK)
+            break; // login window closed: quit
+
+        auto main = gcnew MainForm(auth->currentPerson());
+        DialogResult result = main->ShowDialog();
+        auth->logout();
+        if (result != DialogResult::Retry)
+            break; // main window closed (not "Log out"): quit
     }
     return 0;
 }

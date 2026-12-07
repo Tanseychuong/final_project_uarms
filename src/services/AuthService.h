@@ -1,71 +1,67 @@
 #pragma once
-/**
- * @file AuthService.h
- * @brief Logins and user accounts: verify passwords, create accounts, change passwords.
- *
- * Passwords are never stored or compared in plain text: the database keeps
- * SHA2(salt + password) with a random 32-character salt per account, and the
- * comparison happens inside MySQL.
- */
-#include "db/Database.h"
-#include "models/Person.h"
-#include "models/UserAccount.h"
+// =============================================================================
+// AuthService (Figure 6): logs users in and out and answers "may the current
+// user do this?" (can). Every protected operation in the domain classes and
+// the forms calls demand(), which throws AccessDeniedException - so access
+// control does not depend on which buttons a form happens to show.
+// =============================================================================
+#include "core/Enums.h"
 
-#include <optional>
-#include <string>
-#include <vector>
-
-namespace uarms
+namespace UARMS
 {
+ref class UserAccount;
+ref class Person;
 
-/// Who is logged in. Passed to menus and services so they can enforce role-based access.
-struct Session
+/// The actions AuthService::can() decides on.
+public enum class Permission
 {
-    unsigned int userId = 0;
-    unsigned int personId = 0;
-    std::string username;
-    std::string fullName;
-    Role role = Role::Student;
-
-    bool isAdmin() const { return role == Role::Admin; }
+    ViewStudent,          ///< record: Student^
+    ManageStudents,       ///< UC13
+    ManageStaff,          ///< UC14 / UC15 (faculty, admin staff)
+    ManageAccounts,       ///< UC15
+    ManageCatalogue,      ///< UC16 / UC17 (departments, programmes, courses, semesters, offerings)
+    RequestCourse,        ///< UC10, record: CourseOffering^
+    WithdrawRequest,      ///< UC11, record: Enrollment^
+    DecideRequest,        ///< UC12, record: Enrollment^
+    RegisterCourse,       ///< UC04, record: Enrollment^ or Student^
+    DropCourse,           ///< UC05, record: Enrollment^
+    EnterGrade,           ///< UC09, record: CourseOffering^ or Enrollment^
+    ViewClassList,        ///< UC08, record: CourseOffering^
+    ViewGrades,           ///< UC06, record: Student^
+    ViewFees,             ///< UC07, record: Student^
+    RecordPayment,        ///< UC18
+    GenerateTranscript,   ///< UC19 (official / PDF)
+    GenerateGraduatingList, ///< UC20
+    ViewAuditLog          ///< UC23
 };
 
-class AuthService
+public ref class AuthService sealed
 {
   public:
-    explicit AuthService(Database& db) : db_(db) {}
+    static AuthService^ getInstance();
 
-    /// @return the session on success, std::nullopt on bad credentials or a disabled account.
-    std::optional<Session> login(const std::string& username, const std::string& password);
+    /// Checks the password; returns the logged-in Person (Student, Faculty,
+    /// HeadOfDepartment or AdminStaff). Throws ValidationException on failure.
+    Person^ login(System::String^ username, System::String^ password);
+    void logout();
+    UserAccount^ currentUser() { return user; }
+    Person^ currentPerson() { return person; }
+    bool isLoggedIn() { return user != nullptr; }
+    Role currentRole();
 
-    /// Creates a login for an existing person. The role is taken from persons.person_type.
-    /// @throws ValidationError for weak passwords, duplicate usernames or people who already have a login.
-    unsigned int createAccount(unsigned int personId, const std::string& username, const std::string& password);
+    /// May the current user perform action on record (record may be nullptr)?
+    bool can(Permission action, System::Object^ record);
+    /// Like can(), but throws AccessDeniedException with a readable message.
+    void demand(Permission action, System::Object^ record);
 
-    /// The user changes their own password (must know the old one).
-    void changePassword(unsigned int userId, const std::string& oldPassword, const std::string& newPassword);
-
-    /// Admin sets a new password for someone who forgot theirs.
-    void resetPassword(unsigned int userId, const std::string& newPassword);
-
-    /// Enables or disables a login without deleting it.
-    bool setActive(unsigned int userId, bool active);
-
-    bool removeAccount(unsigned int userId);
-
-    std::vector<UserAccount> listAccounts();
-    std::optional<UserAccount> findAccountByPerson(unsigned int personId);
-
-    /// Minimum rules: at least 6 characters, with a letter and a digit.
-    static void checkPasswordStrength(const std::string& password);
+    /// Changes the current user's own password after checking the old one.
+    void changePassword(System::String^ oldPassword, System::String^ newPassword);
 
   private:
-    /// 32 random hex characters from std::random_device.
-    static std::string makeSalt();
-    static UserAccount fromRow(const Row& row);
-    void setPassword(unsigned int userId, const std::string& newPassword);
-
-    Database& db_;
+    AuthService() {}
+    int personKey(); ///< current person's id in their own table
+    static AuthService^ instance = nullptr;
+    UserAccount^ user;
+    Person^ person;
 };
-
-} // namespace uarms
+} // namespace UARMS

@@ -1,45 +1,88 @@
 #include "models/Student.h"
+#include "data/DatabaseManager.h"
+#include "data/Repositories.h"
+#include "services/GpaCalculator.h"
 
-#include "core/Errors.h"
+using namespace System;
+using namespace System::Text;
+using namespace System::Collections::Generic;
 
-#include <algorithm>
-#include <ostream>
-
-namespace uarms
+namespace UARMS
 {
-
-const std::vector<std::string>& Student::statuses()
+Student::Student()
 {
-    static const std::vector<std::string> values{"Active", "Suspended", "Withdrawn", "Graduated"};
-    return values;
+    StudentGuardian = gcnew Guardian();
+    Status = StudentStatus::Active;
+    CurrentLevel = 100;
+    AdmissionYear = DateTime::Today.Year;
 }
 
-void Student::display(std::ostream& out) const
+bool Student::validate()
 {
-    Person::display(out); // reuse the base-class part, then add our own
-    out << "Student No. : " << studentNumber_ << '\n'
-        << "Programme   : " << (programmeCode_.empty() ? std::to_string(programmeId_) : programmeCode_) << '\n'
-        << "Admitted    : " << admissionYear_ << '\n'
-        << "Grad. year  : " << (expectedGradYear_ ? std::to_string(expectedGradYear_) : "") << '\n'
-        << "Prev. school: " << previousSchool_ << '\n'
-        << "Guardian    : " << guardianName_ << " (" << guardianPhone_ << ")\n"
-        << "Status      : " << status_ << '\n';
+    if (!Person::validate())
+        return false;
+    if (String::IsNullOrWhiteSpace(StudentId))
+        return fail("Index number is required (e.g. 2026-0001).");
+    if (EnrolledProgramme == nullptr || EnrolledProgramme->ProgrammeId == 0)
+        return fail("Choose the programme the student is admitted to.");
+    if (AdmissionYear < 1990 || AdmissionYear > DateTime::Today.Year + 1)
+        return fail("Admission year is not valid.");
+    if (ExpectedGraduationYear != 0 && ExpectedGraduationYear < AdmissionYear)
+        return fail("Expected graduation year cannot be before the admission year.");
+    if (CurrentLevel < 100 || CurrentLevel > 900 || CurrentLevel % 100 != 0)
+        return fail("Level must be 100, 200, 300 or 400.");
+    return true;
 }
 
-void Student::validate() const
+void Student::displayProfile(StringBuilder^ out)
 {
-    Person::validate();
-    if (studentNumber_.empty())
-        throw ValidationError("Student number is required.");
-    if (programmeId_ == 0)
-        throw ValidationError("A student must belong to a programme.");
-    if (admissionYear_ < 1990 || admissionYear_ > 2100)
-        throw ValidationError("Admission year must be between 1990 and 2100.");
-    if (expectedGradYear_ != 0 && expectedGradYear_ < admissionYear_)
-        throw ValidationError("Expected graduation year cannot be before the admission year.");
-    const auto& all = statuses();
-    if (std::find(all.begin(), all.end(), status_) == all.end())
-        throw ValidationError("Unknown student status: " + status_);
+    Person::displayProfile(out); // the shared Person part first
+    out->AppendLine();
+    line(out, "Index number", StudentId);
+    line(out, "Programme", EnrolledProgramme == nullptr ? "" : EnrolledProgramme->getDisplayName());
+    line(out, "Level", CurrentLevel.ToString());
+    line(out, "Status", EnumText::toText(Status));
+    line(out, "Admitted", AdmissionYear.ToString());
+    line(out, "Expected graduation", ExpectedGraduationYear > 0 ? ExpectedGraduationYear.ToString() : "");
+    line(out, "Entry qualification", EntryQualification);
+    line(out, "Previous school", PreviousSchool);
+    line(out, "Sponsorship", Sponsorship);
+    line(out, "Guardian", StudentGuardian->toString());
 }
 
-} // namespace uarms
+List<Enrollment^>^ Student::getEnrollments(Semester^ semester)
+{
+    return (gcnew EnrollmentRepository())->getByStudent(PersonId, semester == nullptr ? 0 : semester->SemesterId);
+}
+
+double Student::calculateCgpa()
+{
+    return GpaCalculator::cgpa(this);
+}
+
+double Student::getEarnedCredits()
+{
+    double credits = 0;
+    for each (TranscriptLine^ l in GpaCalculator::transcriptLines(PersonId))
+        if (l->GradePoint > 0)
+            credits += l->Credits;
+    return credits;
+}
+
+double Student::getFeeBalance()
+{
+    Object^ v = DatabaseManager::getInstance()->scalar(
+        "SELECT COALESCE(SUM(billed - paid), 0) FROM v_fee_balance WHERE student_id = @p0", PersonId);
+    return v == nullptr ? 0.0 : Convert::ToDouble(v);
+}
+
+bool Student::isEligibleToGraduate()
+{
+    if (Status != StudentStatus::Active && Status != StudentStatus::Graduated)
+        return false;
+    double required = EnrolledProgramme == nullptr ? 0 : EnrolledProgramme->RequiredCredits;
+    if (required <= 0 && EnrolledProgramme != nullptr)
+        required = (gcnew ProgrammeRepository())->getById(EnrolledProgramme->ProgrammeId)->RequiredCredits;
+    return getEarnedCredits() >= required;
+}
+} // namespace UARMS

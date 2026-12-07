@@ -1,95 +1,126 @@
 #pragma once
-/**
- * @file Reports.h
- * @brief The concrete reports UARMS can produce.
- *
- *  - TranscriptReport      one student's graded courses by semester, semester GPA, CGPA
- *  - GraduatingListReport  students who met their credit requirement, with CGPA and degree class
- *  - FeeBalanceReport      billed / paid / outstanding per student for a semester
- *  - ClassListReport       students in one course offering, with grades
- */
-#include "models/Student.h"
-#include "models/Transcript.h"
-#include "reports/Report.h"
+// =============================================================================
+// ReportGenerator (Figure 6) and its subclasses. The base class holds the
+// shared layout (title, who generated it and when, header lines, a table and
+// footer lines) and the shared outputs (text, print, export). Each subclass
+// only implements generate() - the Template Method pattern.
+//
+//   ReportGenerator <|-- TranscriptReport        (UC19, uses GpaCalculator)
+//                   <|-- GraduatingListReport    (UC20, uses GpaCalculator)
+//                   <|-- FeeBalanceReport        (fees owed per semester)
+//                   <|-- ClassListReport         (students in a course offering)
+// =============================================================================
 
-namespace uarms
+namespace UARMS
 {
+ref class UserAccount;
+ref class Student;
+ref class Programme;
+ref class Semester;
+ref class CourseOffering;
 
-/// Everything a transcript shows, loaded once and shared by the text/CSV report and the PDF.
-struct TranscriptData
-{
-    Student student;
-    std::string programme;          ///< e.g. "BSc Computer Science"
-    std::string departmentName;
-    double requiredCredits = 0.0;
-    Transcript transcript;          ///< graded courses, oldest semester first
-    std::string degreeClass;        ///< class for the CGPA ("" = below pass)
-    std::vector<std::string> inProgress; ///< course codes registered but not graded yet
-};
-
-/// Loads a student's transcript. @throws ValidationError if the student does not exist.
-TranscriptData loadTranscript(Database& db, unsigned int studentId);
-
-class TranscriptReport : public Report
+public ref class ReportGenerator abstract
 {
   public:
-    TranscriptReport(Database& db, unsigned int studentId) : Report(db), studentId_(studentId) {}
-    std::string title() const override { return "ACADEMIC TRANSCRIPT"; }
+    property System::String^ Title;
+    property UserAccount^ GeneratedBy;
+    property System::DateTime GeneratedAt;
+
+    /// Fills the report from the database.
+    virtual void generate() abstract;
+    /// Opens a print preview of the report (from there it can be printed).
+    void print();
+    /// Writes .txt (as on screen) or .csv (for Excel), chosen by the path's extension.
+    virtual void exportToFile(System::String^ path);
+    /// A sensible file name, e.g. transcript_2025-0001.txt
+    virtual System::String^ suggestedFileName() abstract;
+    /// File types the export dialog offers, e.g. "Text (*.txt)|*.txt|CSV (*.csv)|*.csv".
+    virtual System::String^ exportFilter();
+
+    /// The whole report as aligned plain text (what the viewer and printer show).
+    System::String^ toText();
+    /// Just the table, for a DataGridView.
+    System::Data::DataTable^ toTable();
+    bool isEmpty() { return rows->Count == 0; }
 
   protected:
-    void build() override;
-    std::string fileStem() const override { return "transcript_" + studentNumber_; }
+    ReportGenerator(System::String^ title);
+    /// Clears the previous content and stamps GeneratedBy / GeneratedAt. Call first in generate().
+    void begin();
+    void setColumns(... array<System::String^>^ names);
+    void addRow(... array<System::String^>^ cells);
+    void addSeparator();
+    static System::String^ fixed(double v, int decimals);
+
+    System::Collections::Generic::List<System::String^>^ headerLines;
+    System::Collections::Generic::List<System::String^>^ footerLines;
+    array<System::String^>^ columns;
+    System::Collections::Generic::List<array<System::String^>^>^ rows; ///< nullptr row = separator line
 
   private:
-    unsigned int studentId_;
-    std::string studentNumber_;
+    void onPrintPage(System::Object^ sender, System::Drawing::Printing::PrintPageEventArgs^ e);
+    array<System::String^>^ printLines;
+    int printIndex;
 };
 
-class GraduatingListReport : public Report
+public ref class TranscriptReport : public ReportGenerator
 {
   public:
-    /// @param programmeId 0 = all programmes
-    GraduatingListReport(Database& db, unsigned int programmeId = 0) : Report(db), programmeId_(programmeId) {}
-    std::string title() const override { return "GRADUATING LIST"; }
+    TranscriptReport(Student^ student);
+    virtual void generate() override;
+    /// Adds .pdf (Registry only): an official, printable transcript.
+    virtual void exportToFile(System::String^ path) override;
+    virtual System::String^ suggestedFileName() override;
+    virtual System::String^ exportFilter() override;
 
-  protected:
-    void build() override;
-    std::string fileStem() const override;
+    property double Cgpa { double get() { return cgpa; } }
+    property System::String^ DegreeClass { System::String^ get() { return degreeClass; } }
 
   private:
-    unsigned int programmeId_;
+    void writePdf(System::String^ path);
+    Student^ student;
+    System::String^ programmeName;
+    System::String^ departmentName;
+    double requiredCredits;
+    double cgpa;
+    double creditsEarned;
+    System::String^ degreeClass;
+    System::Collections::Generic::List<System::String^>^ inProgress;
 };
 
-class FeeBalanceReport : public Report
+public ref class GraduatingListReport : public ReportGenerator
 {
   public:
-    FeeBalanceReport(Database& db, unsigned int semesterId, bool outstandingOnly)
-        : Report(db), semesterId_(semesterId), outstandingOnly_(outstandingOnly)
-    {
-    }
-    std::string title() const override { return "FEE BALANCE REPORT"; }
-
-  protected:
-    void build() override;
-    std::string fileStem() const override { return "fees_semester_" + std::to_string(semesterId_); }
+    /// year 0 = every year; programme nullptr = every programme.
+    GraduatingListReport(int year, Programme^ programme);
+    virtual void generate() override;
+    virtual System::String^ suggestedFileName() override;
 
   private:
-    unsigned int semesterId_;
-    bool outstandingOnly_;
+    int year;
+    Programme^ programme;
 };
 
-class ClassListReport : public Report
+public ref class FeeBalanceReport : public ReportGenerator
 {
   public:
-    ClassListReport(Database& db, unsigned int offeringId) : Report(db), offeringId_(offeringId) {}
-    std::string title() const override { return "CLASS LIST"; }
-
-  protected:
-    void build() override;
-    std::string fileStem() const override { return "class_list_" + std::to_string(offeringId_); }
+    FeeBalanceReport(Semester^ semester, bool outstandingOnly);
+    virtual void generate() override;
+    virtual System::String^ suggestedFileName() override;
 
   private:
-    unsigned int offeringId_;
+    Semester^ semester;
+    bool outstandingOnly;
 };
 
-} // namespace uarms
+public ref class ClassListReport : public ReportGenerator
+{
+  public:
+    ClassListReport(CourseOffering^ offering);
+    virtual void generate() override;
+    virtual System::String^ suggestedFileName() override;
+
+  private:
+    CourseOffering^ offering;
+};
+} // namespace UARMS

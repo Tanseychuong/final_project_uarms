@@ -1,124 +1,111 @@
 #pragma once
-/**
- * @file Academic.h
- * @brief Plain data classes for the academic catalogue: Programme, Course,
- *        Semester, CourseOffering, Enrollment and CourseApproval.
- *
- * These mirror one table each. They hold data only; the rules that act on them
- * live in the services (RegistrationService, GradeService) and the SQL lives in
- * the repositories. Optional foreign keys use 0 to mean "none" (SQL NULL).
- */
-#include <string>
+// =============================================================================
+// Academic domain (Figure 5): Department, Programme, Course, Semester and
+// CourseOffering. References to other objects are handles (Department^ ...),
+// the C++/CLI equivalent of the pointers drawn in the class diagram.
+// =============================================================================
+#include "core/Enums.h"
 
-namespace uarms
+namespace UARMS
 {
+ref class Faculty;
+ref class Student;
+ref class Programme;
+ref class Course;
 
-/// A degree programme (e.g. BSc Computer Science) offered by a department.
-struct Programme
+public ref class Department
 {
-    unsigned int id = 0;
-    unsigned int departmentId = 0;
-    std::string code;              ///< e.g. BSCS
-    std::string name;
-    std::string degreeType = "BSc"; ///< BSc, BA, MSc, MA, PhD, Diploma
-    int durationYears = 4;
-    double requiredCredits = 40.0;  ///< credits needed to graduate
-    bool isActive = true;
+  public:
+    property int DepartmentId;
+    property System::String^ Code;
+    property System::String^ Name;
+    property Faculty^ Head; ///< [0..1] head of department
+
+    /// Appoints a lecturer of this department as head (nullptr removes the head).
+    void setHead(Faculty^ faculty);
+    System::Collections::Generic::List<UARMS::Programme^>^ getProgrammes();
+    System::Collections::Generic::List<Faculty^>^ getFaculty();
+    bool validate(System::String^% error);
+    virtual System::String^ ToString() override { return Code + " - " + Name; }
 };
 
-/// A course in the catalogue (e.g. CS313). Taught many times through CourseOffering.
-struct Course
+public ref class Programme
 {
-    unsigned int id = 0;
-    std::string code;
-    std::string title;
-    double credits = 1.0;
-    unsigned int departmentId = 0;
-    std::string description;
-    bool isActive = true; ///< retired courses are deactivated, never deleted
+  public:
+    property int ProgrammeId;
+    property System::String^ Code;
+    property System::String^ Name;
+    property System::String^ DegreeAwarded;
+    property int DurationYears;
+    property double RequiredCredits;
+    property Department^ OwningDepartment;
+
+    Programme() { DegreeAwarded = "BSc"; DurationYears = 4; RequiredCredits = 40.0; }
+    System::Collections::Generic::List<UARMS::Course^>^ getCourses();
+    System::Collections::Generic::List<Student^>^ getStudents();
+    bool validate(System::String^% error);
+    /// e.g. "BSc Computer Science"
+    System::String^ getDisplayName() { return DegreeAwarded + " " + Name; }
+    virtual System::String^ ToString() override { return Code + " - " + Name; }
 };
 
-/// An academic term, e.g. Fall of 2026/2027.
-struct Semester
+public ref class Course
 {
-    unsigned int id = 0;
-    std::string academicYear;     ///< e.g. 2026/2027
-    std::string term = "Fall";    ///< Fall, Spring, Summer
-    std::string startDate;        ///< YYYY-MM-DD
-    std::string endDate;          ///< YYYY-MM-DD
-    bool registrationOpen = false; ///< students may only register while this is true
+  public:
+    property int CourseId;
+    property System::String^ Code;
+    property System::String^ Title;
+    property double Credits;
+    property int Level;
+    property System::String^ Description;
+    property Department^ OwningDepartment;
+    property System::Collections::Generic::List<Course^>^ Prerequisites;
+    property bool IsActive;
 
-    /// Human-readable label such as "2026/2027 Fall".
-    std::string label() const { return academicYear + " " + term; }
+    Course();
+    /// True if the given course must be passed before this one.
+    bool hasPrerequisite(Course^ course);
+    /// Retires the course: kept for old transcripts, never offered again.
+    void retire();
+    bool validate(System::String^% error);
+    virtual System::String^ ToString() override { return Code + " - " + Title; }
 };
 
-/// A course taught in a particular semester by a particular lecturer (a "class").
-struct CourseOffering
+public ref class Semester
 {
-    unsigned int id = 0;
-    unsigned int courseId = 0;
-    unsigned int semesterId = 0;
-    unsigned int facultyId = 0; ///< 0 = no lecturer assigned yet
-    std::string section = "A";
-    int capacity = 60;
+  public:
+    property int SemesterId;
+    property System::String^ AcademicYear; ///< e.g. 2026/2027
+    property UARMS::Term SemesterTerm;
+    property System::DateTime StartDate;
+    property System::DateTime EndDate;
+    property bool RegistrationOpen;
 
-    // Read-only details joined in by the repository for display.
-    std::string courseCode;
-    std::string courseTitle;
-    double credits = 0.0;
-    std::string semesterLabel;
-    std::string lecturerName;
-    int enrolledCount = 0;
-
-    /// Seats still free.
-    int seatsLeft() const { return capacity - enrolledCount; }
+    void openRegistration() { RegistrationOpen = true; }
+    void closeRegistration() { RegistrationOpen = false; }
+    bool isRegistrationOpen() { return RegistrationOpen; }
+    bool validate(System::String^% error);
+    /// e.g. "2026/2027 Spring"
+    System::String^ getLabel() { return AcademicYear + " " + EnumText::toText(SemesterTerm); }
+    virtual System::String^ ToString() override { return getLabel(); }
 };
 
-/// A student's registration in one course offering.
-struct Enrollment
+public ref class CourseOffering
 {
-    unsigned int id = 0;
-    unsigned int studentId = 0;
-    unsigned int offeringId = 0;
-    std::string status = "Registered"; ///< Registered, Dropped, Completed
-    std::string enrolledOn;
+  public:
+    property int OfferingId;
+    property Course^ OfferedCourse;
+    property Semester^ OfferingSemester;
+    property Faculty^ Lecturer; ///< nullptr = not assigned yet
+    property System::String^ Section;
+    property int Capacity;
+    property int RegisteredCount; ///< loaded with the offering
 
-    // Read-only details for display.
-    std::string courseCode;
-    std::string courseTitle;
-    std::string semesterLabel;
-    std::string letter; ///< grade letter if graded
+    CourseOffering() { Section = "A"; Capacity = 60; }
+    /// Students currently registered (status Registered).
+    System::Collections::Generic::List<Student^>^ getClassList();
+    int seatsLeft() { return Capacity - RegisteredCount; }
+    bool validate(System::String^% error);
+    virtual System::String^ ToString() override;
 };
-
-/**
- * A lecturer's request that a student take a course in a semester, and the head
- * of department's decision on it. Students can only register for Approved courses.
- */
-struct CourseApproval
-{
-    unsigned int id = 0;
-    unsigned int studentId = 0;
-    unsigned int courseId = 0;
-    unsigned int semesterId = 0;
-    unsigned int assignedBy = 0;     ///< lecturer who assigned the course (0 = unknown)
-    std::string status = "Pending";  ///< Pending, Approved, Rejected
-    unsigned int reviewedBy = 0;     ///< head of department who decided (0 = not yet)
-    std::string remarks;
-
-    // Read-only details joined in by the repository for display.
-    std::string assignedAt;
-    std::string reviewedAt;
-    std::string studentNumber;
-    std::string studentName;
-    std::string courseCode;
-    std::string courseTitle;
-    double credits = 0.0;
-    unsigned int departmentId = 0; ///< the course's department (whose head decides)
-    std::string departmentCode;
-    std::string semesterLabel;
-    std::string assignedByName;
-    std::string reviewedByName;
-
-};
-
-} // namespace uarms
+} // namespace UARMS

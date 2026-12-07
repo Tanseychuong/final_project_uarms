@@ -53,3 +53,6 @@ submission/
 
 # ---- Reports exported by the app at runtime ----
 exports/
+
+# ---- draw.io autosave backups ----
+.$*.bkp

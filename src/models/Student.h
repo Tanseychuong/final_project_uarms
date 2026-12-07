@@ -1,61 +1,47 @@
 #pragma once
-/**
- * @file Student.h
- * @brief A student, built from the fields on the Admission Application form.
- *
- * Inherits name, contact and personal details from Person and adds the
- * admission details (programme, year of admission, previous school, guardian).
- */
+// =============================================================================
+// Student (Figure 4): a Person admitted to a Programme. Fields follow the
+// Admission Application form. Inherits from Person; owns a Guardian.
+// =============================================================================
 #include "models/Person.h"
 
-#include <vector>
-
-namespace uarms
+namespace UARMS
 {
+ref class Programme;
+ref class Semester;
+ref class Enrollment;
 
-class Student : public Person
+public ref class Student : public Person
 {
   public:
-    using Person::Person;
+    Student();
 
-    Role getRole() const override { return Role::Student; }
-    void display(std::ostream& out) const override;
-    /// Adds the admission-form checks (student number, programme, year, status).
-    void validate() const override;
+    property System::String^ StudentId; ///< index number, e.g. 2026-0001
+    property int AdmissionYear;
+    property int ExpectedGraduationYear; ///< 0 = not set
+    property Programme^ EnrolledProgramme;
+    property int CurrentLevel; ///< 100, 200, 300 or 400
+    property StudentStatus Status;
+    property System::String^ EntryQualification;
+    property System::String^ PreviousSchool;
+    property System::String^ Sponsorship;
+    property Guardian^ StudentGuardian;
 
-    const std::string& getStudentNumber() const { return studentNumber_; }
-    void setStudentNumber(const std::string& v) { studentNumber_ = v; }
-    unsigned int getProgrammeId() const { return programmeId_; }
-    void setProgrammeId(unsigned int v) { programmeId_ = v; }
-    /// Programme code (read-only, filled in by StudentRepository for display).
-    const std::string& getProgrammeCode() const { return programmeCode_; }
-    void setProgrammeCode(const std::string& v) { programmeCode_ = v; }
-    int getAdmissionYear() const { return admissionYear_; }
-    void setAdmissionYear(int v) { admissionYear_ = v; }
-    int getExpectedGradYear() const { return expectedGradYear_; }
-    void setExpectedGradYear(int v) { expectedGradYear_ = v; }
-    const std::string& getPreviousSchool() const { return previousSchool_; }
-    void setPreviousSchool(const std::string& v) { previousSchool_ = v; }
-    const std::string& getGuardianName() const { return guardianName_; }
-    void setGuardianName(const std::string& v) { guardianName_ = v; }
-    const std::string& getGuardianPhone() const { return guardianPhone_; }
-    void setGuardianPhone(const std::string& v) { guardianPhone_ = v; }
-    const std::string& getStatus() const { return status_; }
-    void setStatus(const std::string& v) { status_ = v; }
+    virtual Role getRole() override { return Role::Student; }
+    virtual bool validate() override;
+    virtual void displayProfile(System::Text::StringBuilder^ out) override;
 
-    /// Allowed values of the status column.
-    static const std::vector<std::string>& statuses();
+    /// The student's enrollments (all states); semester nullptr = every semester.
+    System::Collections::Generic::List<Enrollment^>^ getEnrollments(Semester^ semester);
+    /// Cumulative GPA over all graded courses (GpaCalculator).
+    double calculateCgpa();
+    /// Credits of graded courses with a grade point above zero.
+    double getEarnedCredits();
+    /// Billed minus paid over all semesters (negative = credit).
+    double getFeeBalance();
+    /// Active or graduated, and earned at least the programme's required credits.
+    bool isEligibleToGraduate();
 
-  private:
-    std::string studentNumber_;
-    unsigned int programmeId_ = 0;
-    std::string programmeCode_;
-    int admissionYear_ = 0;
-    int expectedGradYear_ = 0; ///< 0 = not set
-    std::string previousSchool_;
-    std::string guardianName_;
-    std::string guardianPhone_;
-    std::string status_ = "Active";
+    virtual System::String^ ToString() override { return StudentId + " - " + getFullName(); }
 };
-
-} // namespace uarms
+} // namespace UARMS

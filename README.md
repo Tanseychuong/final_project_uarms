@@ -1,11 +1,11 @@
 # UARMS: University Academic Record Management System
 
 CS313 Intermediate Computer Programming, semester project.
-A C++17 console application backed by MySQL. It manages students, faculty, admin staff, departments, programmes, courses, enrolments, grades and fees, and produces transcripts and a graduating list.
+A C++/CLI Windows Forms application (.NET Framework 4.8) backed by MySQL. It manages students, faculty, admin staff, departments, programmes, courses, enrolments, grades and fees, and produces transcripts and a graduating list.
 
-- **Brief:** [`docs/brief/Project Work.pdf`](docs/brief/Project%20Work.pdf)
+- **Brief:** [`Project Work.pdf`](Project%20Work.pdf)
+- **Design (source of truth):** [`docs/UARMS_UML_Diagrams.drawio`](docs/UARMS_UML_Diagrams.drawio) (Figures 1-7) and [`docs/UARMS_ER_Diagram.drawio`](docs/UARMS_ER_Diagram.drawio) (Figure 8)
 - **Submission deadline:** 7 December 2026 · **Presentations:** 8–11 December 2026
-- **Task board / who's doing what:** [`docs/PLAN.md`](docs/PLAN.md)
 - **How we work together (branches, PRs, code style):** [`CONTRIBUTING.md`](CONTRIBUTING.md)
 
 ---
@@ -17,8 +17,8 @@ You need:
 | Tool | Notes |
 |---|---|
 | **Git** | https://git-scm.com |
-| **Visual Studio 2022 or 2026** | Workload: *Desktop development with C++* (includes CMake) |
-| **MySQL Server 8.x** | Any of: MySQL Installer (tick *Development components* / C API), XAMPP, or Ampps. You need the `include/mysql.h` and `lib/libmysql.lib` files. |
+| **Visual Studio 2026** (or 2022) | Workloads: *Desktop development with C++* and *.NET desktop development*; in *Individual components* tick **C++/CLI support** and **.NET Framework 4.8 targeting pack** |
+| **MySQL Server 8.x** | MySQL Installer, XAMPP or Ampps. The app talks to it through MySQL Connector/NET (`MySql.Data.dll`), which is already in `lib/`, so nothing else to install. |
 | MySQL Workbench (optional) | Handy for browsing the DB and drawing the ER diagram |
 
 Then:
@@ -47,110 +47,113 @@ Demo logins from `seed.sql` (every table has sample data):
 | Role | Usernames | Password |
 |---|---|---|
 | Admin | `admin` (Registrar), `yboakye` (Finance), `equaye` (Admissions) | `admin123` |
-| Faculty, head of department | `kmensah` (CS), `kampofo` (ENG), `afrimpong` (BA), `sagbeko` (HSS) | `faculty123` |
-| Faculty | `easante`, `dtetteh` | `faculty123` |
+| Lecturer who heads a department (logs in as Head of Department) | `kmensah` (CS), `kampofo` (ENG), `afrimpong` (BA), `sagbeko` (HSS) | `faculty123` |
+| Lecturer | `easante`, `dtetteh` | `faculty123` |
 | Student | `aowusu`, `kadjei`, `ndarko`, `asarpong`, `kappiah`, `fibrahim`, `eosei`, `squartey` (graduated) | `student123` |
 | Student (suspended, login disabled) | `gnkrumah` | `student123` |
 
 Registration is open for **2026/2027 Spring**; each head of department has course requests waiting for approval.
 
+`user_accounts.role` stores only `Student`, `Lecturer` or `Admin`. A lecturer becomes **Head of Department** at login when `departments.head_faculty_id` points at them, so changing the head under *Departments* changes who can approve.
+
+> The schema changed with the move to Windows Forms (it now follows the ER diagram). If your local `uarms` database was created by the old console version, run both scripts again.
+
 Other scripts in `database/`:
 
 - `uarms_backup.sql`: a full mysqldump of the sample database (same result as schema + seed): `mysql -u root -p < database/uarms_backup.sql`
+- `users.sql` grants `EXECUTE` too, because the graduating list calls the stored procedure `sp_graduating_list`.
 - `users.sql` (optional): creates a least-privilege `uarms_app` MySQL user that can only read and change rows. Put it in `config/db.ini` instead of root.
 
 ## 3. Build and run
 
-**Visual Studio (easiest):** *File → Open → Folder…* and pick the repo. VS detects `CMakeLists.txt`. Choose `uarms.exe` as the startup item and press **F5**.
+**Visual Studio:** open `UARMS.sln`, pick **Debug | x64** and press **F5**. The working directory is the repo root, so `config/db.ini` is found.
 
-**Command line** (from a *Developer PowerShell for VS*):
-
-```bash
-cmake --preset default          # use --preset vs2022 if you have VS 2022
-cmake --build --preset debug
-.\build\Debug\uarms.exe
-```
-
-If CMake can't find MySQL, tell it where MySQL lives:
+**Command line** (any shell; adjust the path for VS 2022):
 
 ```bash
-cmake --preset default -DMYSQL_ROOT="C:/Program Files/MySQL/MySQL Server 8.0"
+"C:/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" UARMS.sln -p:Configuration=Debug -p:Platform=x64 -m
+bin/Debug/uarms.exe
 ```
 
-It auto-detects the usual MySQL Installer, XAMPP and Ampps locations. `libmysql.dll` is copied next to the `.exe` automatically.
+The build copies `MySql.Data.dll`, its dependencies and `uarms.exe.config` (binding redirects) next to the exe. New `.cpp`/`.h` files under `src/` are picked up automatically (the project uses wildcards).
+
+**Quick check after a change:**
+
+```bash
+bin/Debug/uarms.exe --selftest                          # logs in as each role and opens every page
+bin/Debug/uarms.exe --selftest uarms_copy --workflow    # also runs the Figure 7 life cycle; CHANGES data, so use a scratch copy
+```
+
+It prints PASS/FAIL per check and exits with 0 when everything passed. `--workflow` refuses to run on the database called `uarms`.
 
 ## 4. Project layout
 
 ```
-├── CMakeLists.txt           build definition (finds MySQL, globs src/)
-├── config/
-│   └── db.example.ini       template; copy to db.ini (git-ignored)
+├── UARMS.sln
+├── config/db.example.ini     template; copy to db.ini (git-ignored)
 ├── database/
-│   ├── schema.sql           18 tables, constraints, 4 triggers, 4 report views
-│   ├── seed.sql             sample data and demo accounts
-│   ├── users.sql            optional least-privilege app user
-│   └── uarms_backup.sql     full mysqldump backup
-├── docs/
-│   ├── PLAN.md              task board and deliverables checklist
-│   ├── brief/               the assignment PDF
-│   ├── uml/                 use-case + class diagrams (.drawio source, PDF, PNGs)
-│   ├── database/            ER diagram (.drawio, PDF, PNG)
-│   └── report/              UML design doc, system description, project report (.md + .pdf)
-├── tools/
-│   └── package_submission.ps1   builds submission/<index>/ and the zip for Canvas
+│   ├── schema.sql            19 tables, 4 views, 5 triggers, 1 stored procedure (Figure 8)
+│   ├── seed.sql              sample data and demo accounts
+│   ├── users.sql             optional least-privilege app user
+│   └── uarms_backup.sql      full mysqldump backup
+├── docs/                     UML (Figures 1-7) and ER (Figure 8): .drawio sources, PDFs, PNGs
+├── lib/                      MySql.Data.dll (Connector/NET) and the DLLs it needs
+├── tools/package_submission.ps1
 └── src/
-    ├── main.cpp             connect -> login -> role menu
-    ├── core/                Config, TextTable, Errors (ValidationError, AccessDeniedError)
-    ├── db/Database.*        MySQL wrapper (query/execute with ? params), RAII Transaction
-    ├── models/              Person (abstract) -> Student, Faculty, AdminStaff; Academic, Grade, Fee, Transcript ...
-    ├── repositories/        Repository<T>, PersonRepository<T>, one repository per table
-    ├── services/            AuthService, ApprovalService, RegistrationService, GradeService, FeeService, AuditService
-    ├── reports/             Report (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument, TranscriptPdf
-    └── ui/                  MenuKit, Menu -> Admin/Faculty/StudentMenu, PersonScreen<T> -> Student/Faculty/AdminStaffScreen
+    ├── UARMS.vcxproj, App.config
+    ├── main.cpp              read config -> LoginForm -> MainForm (loop on Log out)
+    ├── SelfTest.*            --selftest / --workflow developer checks
+    ├── core/                 Enums (+ EnumText), Exceptions (Validation, Database, AccessDenied)
+    ├── models/               Person (abstract) -> Student, Faculty -> HeadOfDepartment, AdminStaff;
+    │                         Department, Programme, Course, Semester, CourseOffering, Enrollment,
+    │                         Grade + GradingScale, FeeItem, FeePayment, UserAccount, Address, Guardian ...
+    ├── data/                 DatabaseManager (singleton), IRepository<T>, one repository per entity, AuditRepository
+    ├── services/             AuthService (login, can/demand), GpaCalculator
+    ├── reports/              ReportGenerator (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument
+    └── ui/                   Ui helpers, FieldDialog, GridPage, ReportViewer, LoginForm, MainForm and the pages
 ```
 
-## 5. Architecture in one minute
+## 5. Architecture in one minute (Figure 6)
 
 ```
- ui (menus)  ──►  services (rules: who may do what)  ──►  repositories (SQL CRUD)  ──►  Database (MySQL C API)
-                                   │
-                              models (Person hierarchy, plain data classes)
+ ui (Forms, pages)  ──►  models (rules + state machine)  ──►  data (repositories)  ──►  DatabaseManager ──► MySQL
+          │                       │
+          └──────►  services: AuthService (who may do what), GpaCalculator      reports: ReportGenerator subclasses
 ```
 
-- **Inheritance / polymorphism:** `Person` is abstract (`getRole()`, `display()`). `Student`, `Faculty` and `AdminStaff` override them. `Menu` is abstract too, and `Menu::forSession()` returns the right subclass for the logged-in role.
-- **Encapsulation:** models expose getters and setters, and validation lives in the setters (e.g. `Person::setEmail`).
-- **Templates / interfaces:** `Repository<T>` defines `create / findById / findAll / update / remove`. `PersonRepository<T>` implements them once for all three person types (persons + subtype row in one transaction); `PersonScreen<T>` does the same for the admin screens.
-- **Template Method:** `Report::generate()` calls each report's `build()`; `Menu::run()` calls each role's `mainItems()`.
-- **RAII:** `Database` opens the connection in its constructor and closes it in its destructor. It can't be copied. `Transaction` rolls back automatically unless `commit()` is called.
-- **Security:** passwords are salted SHA-256, every query uses `?` parameters (SQL-injection safe), and role menus only show allowed actions. Students and faculty can only query rows tied to their own `personId` from the session.
-- **Data integrity:** foreign keys use `ON DELETE RESTRICT`. A course with enrolments can't be deleted; retire it with `is_active = 0`. Triggers derive grade letters from scores and stop over-enrolment even for direct SQL edits.
-- **Audit:** logins, grade changes, registrations, payments and record changes go to `audit_log` (Admin menu → Audit log).
+- **Inheritance / polymorphism:** `Person` is abstract (`getRole()`, `validate()`, `displayProfile()`). `Student`, `Faculty` and `AdminStaff` override them, and `HeadOfDepartment` extends `Faculty`. *My profile* calls `displayProfile()` on whichever object logged in.
+- **Interfaces / generics:** every repository implements `IRepository<T>` (`create / getById / getAll / update / remove`).
+- **Template Method:** `ReportGenerator` lays out, prints and exports every report; each subclass only implements `generate()`.
+- **Singletons:** `DatabaseManager` and `AuthService`.
+- **Business rules live in the domain classes:** `Enrollment::request / approve / reject / withdraw / register_ / drop` implement the Figure 7 state machine. `Grade::record` grades, `Faculty::assignCourse` requests, `HeadOfDepartment::approveRequest` decides, and `AdminStaff::captureStudent / recordPayment / generateTranscript` do the Registry's work.
+- **Access control:** each of those calls `AuthService::demand(Permission, record)`, which throws `AccessDeniedException`. So the rules hold no matter which buttons a form shows. Students see only their own records; lecturers grade only the offerings they teach; a head of department decides only on their own department's courses.
+- **Security:** passwords are salted SHA-256, accounts lock after 5 wrong passwords, and every query uses parameters (`@p0`, `@p1`, ...).
+- **Data integrity:** foreign keys, CHECK constraints and triggers repeat the important rules inside MySQL: grade letters come from `grading_scale`, only Registered students can be graded, capacity is enforced, and only the Figure 7 transitions are allowed. MySQL errors are turned into readable `ValidationException`s.
+- **Audit (UC26):** logins, requests, decisions, registrations, drops, grade changes (by trigger), payments and record changes go to `audit_log` (*Audit log* page).
 
-Reports (transcript, graduating list, fee balances, class list) print on screen and can be saved to `exports/` as `.txt` or `.csv`.
+**Course request workflow (Figure 7):**
 
-**PDF transcripts (admin only):** Admin menu → Reports → *Student transcript as PDF*, or Students → *Generate transcript PDF*. The file is written to `exports/transcript_<student number>.pdf` by a small built-in PDF writer (`PdfDocument`, no extra library). `TranscriptPdf` refuses any session that is not an Admin, and every export is audited.
+1. A lecturer requests a course for a student (*Course requests → Request a course for a student*): **Pending**. Prerequisites must be passed or being taken, the student must not have passed the course already, and there must be no open request for it that semester.
+2. The head of the course's department approves or rejects it with a reason (*Approvals*): **Approved** or **Rejected**. The lecturer can withdraw it while it is Pending.
+3. While registration is open and seats are left, the student registers (*My courses → Register for approved course*): **Registered**. They can drop it until it is graded or registration closes.
+4. The lecturer enters the score (*My classes → Class list and grades*); the letter and grade point come from the grading scale.
 
-**Course approval workflow:**
+The Registry can do every step and can also *Register directly*, which skips steps 1-2 but still checks prerequisites, seats and the registration window.
 
-1. A lecturer assigns a student to a course for a semester (Faculty menu → *Assign a student to courses*). The request is *Pending*.
-2. The head of that course's department approves or rejects it (Faculty menu → *Head of …: approve / reject*; only heads see it). The Registry appoints heads under Admin → Departments.
-3. The student registers for the semester (Student menu → *Register for a semester*) and only sees, and can only register for, *Approved* courses. `RegistrationService` enforces this for every role.
-
-**Input placeholders:** in the console, every input box shows a grey hint (e.g. `e.g. CS313`, `YYYY-MM-DD`, or the current value on an edit form). The first key you type replaces it, so there is nothing to erase. Enter keeps the current value, and Esc clears what you typed. When input is piped from a file, defaults are shown in `[brackets]` instead.
+**Reports:** transcript (students see their own; the Registry can export an official **PDF**), graduating list (stored procedure `sp_graduating_list`, class of degree from `degree_classes`), fee balances and class lists. Each one opens in a viewer with *Print...* (print preview) and *Export...* (`.txt`, `.csv`, and `.pdf` for transcripts) to `exports/`.
 
 ## 6. Writing a new feature
 
-1. `src/models/`: add or extend the data class.
-2. `src/repositories/`: copy a repository such as `ProgrammeRepository` and change the SQL.
-3. Put rules and role checks in a service under `src/services/`, taking the `Session`.
-4. Add a `MenuItem` in the right menu (`src/ui/AdminAcademicMenu.cpp`, `FacultyMenu.cpp`, ...). Exceptions thrown inside menu actions are already turned into friendly messages by `ui::guarded()`.
-5. Re-run CMake configure so new `.cpp` files are picked up.
+1. `src/models/`: add or extend the class, and put the rule and a `demand(...)` check in its methods.
+2. `src/data/`: add a repository (copy one in `CatalogueRepositories.cpp`) and declare it in `Repositories.h`.
+3. `src/ui/`: add a `GridPage` subclass (declare it in `Forms.h`): override `reload()` and add buttons with `addAction("Text", gcnew Action(this, &MyPage::method))`. Errors thrown in an action are shown as message boxes for you.
+4. Add the page to `MainForm::menuFor` and `MainForm::createPage`, then run `--selftest`.
 
 ## 7. Packaging the submission
 
 ```powershell
-cmake --build --preset release
+& "C:/Program Files/Microsoft Visual Studio/18/Community/MSBuild/Current/Bin/MSBuild.exe" UARMS.sln -p:Configuration=Release -p:Platform=x64
 powershell -ExecutionPolicy Bypass -File tools\package_submission.ps1 -IndexNumber <your index number>
 ```
 
-This creates `submission\<index>\` (UML PDF, ER diagram, source, SQL scripts, reports, ready-to-run exe) and `submission\<index>.zip`, both git-ignored.
+This creates `submission\<index>\` (UML and ER diagrams, source, SQL scripts, ready-to-run exe) and `submission\<index>.zip`, both git-ignored.

@@ -1,162 +1,191 @@
 #include "services/AuthService.h"
+#include "core/Exceptions.h"
+#include "data/DatabaseManager.h"
+#include "data/Repositories.h"
 
-#include "core/Errors.h"
-#include "services/AuditService.h"
+using namespace System;
 
-#include <algorithm>
-#include <cctype>
-#include <random>
-
-namespace uarms
+namespace UARMS
 {
-
-namespace
+AuthService^ AuthService::getInstance()
 {
-Role roleFromText(const std::string& role)
-{
-    return role == "Admin" ? Role::Admin : role == "Faculty" ? Role::Faculty : Role::Student;
+    if (instance == nullptr)
+        instance = gcnew AuthService();
+    return instance;
 }
-} // namespace
 
-std::optional<Session> AuthService::login(const std::string& username, const std::string& password)
+Person^ AuthService::login(String^ username, String^ password)
 {
-    auto rows = db_.query(
-        "SELECT u.user_id, u.person_id, u.username, u.role, "
-        "       CONCAT(p.first_name, ' ', p.last_name) AS full_name "
-        "FROM user_accounts u JOIN persons p ON p.person_id = u.person_id "
-        "WHERE u.username = ? AND u.is_active = 1 "
-        "  AND u.password_hash = SHA2(CONCAT(u.password_salt, ?), 256)",
-        {username, password});
+    if (String::IsNullOrWhiteSpace(username) || String::IsNullOrEmpty(password))
+        throw gcnew ValidationException("Enter your username and password.");
 
-    if (rows.empty())
+    auto accounts = gcnew UserAccountRepository();
+    auto audit = gcnew AuditRepository();
+    UserAccount^ account = accounts->getByUsername(username->Trim());
+
+    // Same message for "no such user" and "wrong password", so usernames cannot be probed.
+    if (account == nullptr)
     {
-        AuditService(db_).log(0, "LOGIN_FAIL", "user_accounts", "", "username=" + username);
-        return std::nullopt;
+        audit->logAs(0, "LOGIN_FAIL", "user_accounts", 0, nullptr, "username=" + username->Trim());
+        throw gcnew ValidationException("Invalid username or password.");
+    }
+    if (!account->IsActive)
+    {
+        audit->logAs(account->UserId, "LOGIN_FAIL", "user_accounts", account->UserId, nullptr, "account disabled");
+        throw gcnew ValidationException("This account is disabled. Contact the Registry.");
+    }
+    if (!account->verifyPassword(password))
+    {
+        account->recordFailedAttempt();
+        accounts->update(account);
+        audit->logAs(account->UserId, "LOGIN_FAIL", "user_accounts", account->UserId, nullptr,
+                     "attempt " + account->FailedAttempts.ToString());
+        if (!account->IsActive)
+            throw gcnew ValidationException("Too many wrong passwords: the account has been locked. "
+                                            "Contact the Registry to unlock it.");
+        throw gcnew ValidationException("Invalid username or password.");
     }
 
-    const Row& r = rows.front();
-    Session s;
-    s.userId = colUInt(r, "user_id");
-    s.personId = colUInt(r, "person_id");
-    s.username = colText(r, "username");
-    s.fullName = colText(r, "full_name");
-    s.role = roleFromText(colText(r, "role"));
+    // Load the person behind the login, as the most specific class.
+    Person^ owner = nullptr;
+    if (account->StudentKey > 0)
+        owner = (gcnew StudentRepository())->getById(account->StudentKey);
+    else if (account->FacultyKey > 0)
+        owner = (gcnew FacultyRepository())->getAsRole(account->FacultyKey);
+    else if (account->AdminKey > 0)
+        owner = (gcnew AdminStaffRepository())->getById(account->AdminKey);
+    if (owner == nullptr)
+        throw gcnew ValidationException("This login is not linked to a person record.");
 
-    db_.execute("UPDATE user_accounts SET last_login = NOW() WHERE user_id = ?", {s.userId});
-    AuditService(db_).log(s.userId, "LOGIN", "user_accounts", std::to_string(s.userId));
-    return s;
+    account->Owner = owner;
+    account->AccountRole = owner->getRole(); // Lecturer becomes HeadOfDepartment when they head a department
+    account->FailedAttempts = 0;
+    account->LastLogin = DateTime::Now;
+    accounts->update(account);
+
+    user = account;
+    person = owner;
+    DatabaseManager::getInstance()->setSessionUser(account->UserId);
+    audit->log("LOGIN", "user_accounts", account->UserId, nullptr, EnumText::toText(account->AccountRole));
+    return owner;
 }
 
-void AuthService::checkPasswordStrength(const std::string& password)
+void AuthService::logout()
 {
-    const bool hasLetter = std::any_of(password.begin(), password.end(),
-                                       [](unsigned char c) { return std::isalpha(c) != 0; });
-    const bool hasDigit = std::any_of(password.begin(), password.end(),
-                                      [](unsigned char c) { return std::isdigit(c) != 0; });
-    if (password.size() < 6 || !hasLetter || !hasDigit)
-        throw ValidationError("Password must be at least 6 characters and contain a letter and a digit.");
+    if (user != nullptr)
+    {
+        try
+        {
+            (gcnew AuditRepository())->log("LOGOUT", "user_accounts", user->UserId, nullptr, nullptr);
+            DatabaseManager::getInstance()->setSessionUser(0);
+        }
+        catch (Exception^)
+        {
+            // logging out must always succeed
+        }
+    }
+    user = nullptr;
+    person = nullptr;
 }
 
-std::string AuthService::makeSalt()
+Role AuthService::currentRole()
 {
-    static const char* hex = "0123456789abcdef";
-    std::random_device rd;
-    std::uniform_int_distribution<int> pick(0, 15);
-    std::string salt;
-    for (int i = 0; i < 32; ++i)
-        salt += hex[pick(rd)];
-    return salt;
+    if (person == nullptr)
+        throw gcnew AccessDeniedException("Please log in first.");
+    return person->getRole();
 }
 
-unsigned int AuthService::createAccount(unsigned int personId, const std::string& username,
-                                        const std::string& password)
+int AuthService::personKey()
 {
-    if (username.size() < 3)
-        throw ValidationError("Username must be at least 3 characters.");
-    checkPasswordStrength(password);
-
-    auto person = db_.query("SELECT person_type FROM persons WHERE person_id = ?", {personId});
-    if (person.empty())
-        throw ValidationError("No person with id " + std::to_string(personId) + ".");
-    if (findAccountByPerson(personId))
-        throw ValidationError("This person already has a login.");
-
-    const std::string salt = makeSalt();
-    db_.execute("INSERT INTO user_accounts (person_id, username, password_salt, password_hash, role) "
-                "VALUES (?, ?, ?, SHA2(CONCAT(?, ?), 256), ?)",
-                {personId, username, salt, salt, password, colText(person.front(), "person_type")});
-    return static_cast<unsigned int>(db_.lastInsertId());
+    return person == nullptr ? 0 : person->PersonId;
 }
 
-void AuthService::setPassword(unsigned int userId, const std::string& newPassword)
+bool AuthService::can(Permission action, Object^ record)
 {
-    checkPasswordStrength(newPassword);
-    const std::string salt = makeSalt(); // new salt on every change
-    if (db_.execute("UPDATE user_accounts SET password_salt = ?, password_hash = SHA2(CONCAT(?, ?), 256) "
-                    "WHERE user_id = ?",
-                    {salt, salt, newPassword, userId}) == 0)
-        throw ValidationError("No such user account.");
+    if (person == nullptr)
+        return false;
+    Role role = person->getRole();
+    if (role == Role::Admin)
+        return true; // the Registry may do everything (Figure 2b)
+
+    bool lecturer = role == Role::Lecturer || role == Role::HeadOfDepartment;
+    Student^ student = dynamic_cast<Student^>(record);
+    Enrollment^ enrollment = dynamic_cast<Enrollment^>(record);
+    CourseOffering^ offering = dynamic_cast<CourseOffering^>(record);
+    if (enrollment != nullptr)
+    {
+        student = enrollment->EnrolledStudent;
+        if (offering == nullptr)
+            offering = enrollment->Offering;
+    }
+    bool isSelf = role == Role::Student && student != nullptr && student->PersonId == personKey();
+    bool teaches = lecturer && offering != nullptr && offering->Lecturer != nullptr &&
+                   offering->Lecturer->PersonId == personKey();
+
+    switch (action)
+    {
+    case Permission::ViewStudent:
+        return isSelf || lecturer;
+    case Permission::RequestCourse:
+        return lecturer;
+    case Permission::WithdrawRequest:
+        return lecturer && enrollment != nullptr && enrollment->RequestedBy != nullptr &&
+               enrollment->RequestedBy->UserId == user->UserId;
+    case Permission::DecideRequest:
+    {
+        auto head = dynamic_cast<HeadOfDepartment^>(person);
+        return head != nullptr && head->HeadedDepartment != nullptr && offering != nullptr &&
+               offering->OfferedCourse->OwningDepartment->DepartmentId == head->HeadedDepartment->DepartmentId;
+    }
+    case Permission::RegisterCourse:
+    case Permission::DropCourse:
+    case Permission::ViewGrades:
+    case Permission::ViewFees:
+        return isSelf;
+    case Permission::EnterGrade:
+    case Permission::ViewClassList:
+        return teaches;
+    default: // management, payments, official reports, audit log: Registry only
+        return false;
+    }
 }
 
-void AuthService::changePassword(unsigned int userId, const std::string& oldPassword,
-                                 const std::string& newPassword)
+void AuthService::demand(Permission action, Object^ record)
 {
-    auto ok = db_.query("SELECT 1 AS ok FROM user_accounts WHERE user_id = ? "
-                        "AND password_hash = SHA2(CONCAT(password_salt, ?), 256)",
-                        {userId, oldPassword});
-    if (ok.empty())
-        throw AccessDeniedError("The current password is wrong.");
-    setPassword(userId, newPassword);
+    if (person == nullptr)
+        throw gcnew AccessDeniedException("Please log in first.");
+    if (!can(action, record))
+    {
+        String^ what;
+        switch (action)
+        {
+        case Permission::RequestCourse: what = "request courses (lecturers request them for students)"; break;
+        case Permission::WithdrawRequest: what = "withdraw requests made by someone else"; break;
+        case Permission::DecideRequest: what = "decide on requests outside the department you head"; break;
+        case Permission::EnterGrade: what = "grade students in courses you do not teach"; break;
+        case Permission::ViewClassList: what = "see class lists for courses you do not teach"; break;
+        case Permission::RegisterCourse:
+        case Permission::DropCourse: what = "change another student's registration"; break;
+        case Permission::ViewGrades:
+        case Permission::ViewFees: what = "see another student's records"; break;
+        default: what = "do this (Registry staff only)"; break;
+        }
+        throw gcnew AccessDeniedException("As " + EnumText::toText(person->getRole()) + " you may not " + what + ".");
+    }
 }
 
-void AuthService::resetPassword(unsigned int userId, const std::string& newPassword)
+void AuthService::changePassword(String^ oldPassword, String^ newPassword)
 {
-    setPassword(userId, newPassword);
+    if (user == nullptr)
+        throw gcnew AccessDeniedException("Please log in first.");
+    auto accounts = gcnew UserAccountRepository();
+    UserAccount^ fresh = accounts->getById(user->UserId);
+    if (fresh == nullptr || !fresh->verifyPassword(oldPassword))
+        throw gcnew ValidationException("The current password is wrong.");
+    fresh->setPassword(newPassword);
+    accounts->update(fresh);
+    user->PasswordHash = fresh->PasswordHash;
+    user->PasswordSalt = fresh->PasswordSalt;
+    (gcnew AuditRepository())->log("PASSWORD", "user_accounts", user->UserId, nullptr, "changed own password");
 }
-
-bool AuthService::setActive(unsigned int userId, bool active)
-{
-    return db_.execute("UPDATE user_accounts SET is_active = ? WHERE user_id = ?", {active, userId}) > 0;
-}
-
-bool AuthService::removeAccount(unsigned int userId)
-{
-    return db_.execute("DELETE FROM user_accounts WHERE user_id = ?", {userId}) > 0;
-}
-
-UserAccount AuthService::fromRow(const Row& row)
-{
-    UserAccount a;
-    a.id = colUInt(row, "user_id");
-    a.personId = colUInt(row, "person_id");
-    a.username = colText(row, "username");
-    a.role = roleFromText(colText(row, "role"));
-    a.isActive = colBool(row, "is_active");
-    a.lastLogin = colText(row, "last_login");
-    a.fullName = colText(row, "full_name");
-    return a;
-}
-
-std::vector<UserAccount> AuthService::listAccounts()
-{
-    std::vector<UserAccount> out;
-    for (const auto& row : db_.query("SELECT u.user_id, u.person_id, u.username, u.role, u.is_active, u.last_login, "
-                                     "CONCAT(p.first_name, ' ', p.last_name) AS full_name "
-                                     "FROM user_accounts u JOIN persons p ON p.person_id = u.person_id "
-                                     "ORDER BY u.role, u.username"))
-        out.push_back(fromRow(row));
-    return out;
-}
-
-std::optional<UserAccount> AuthService::findAccountByPerson(unsigned int personId)
-{
-    auto rows = db_.query("SELECT u.user_id, u.person_id, u.username, u.role, u.is_active, u.last_login, "
-                          "CONCAT(p.first_name, ' ', p.last_name) AS full_name "
-                          "FROM user_accounts u JOIN persons p ON p.person_id = u.person_id WHERE u.person_id = ?",
-                          {personId});
-    if (rows.empty())
-        return std::nullopt;
-    return fromRow(rows.front());
-}
-
-} // namespace uarms
+} // namespace UARMS
