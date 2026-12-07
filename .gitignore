@@ -51,3 +51,9 @@ Desktop.ini
 # ---- Submission archive (built from the repo, not stored in it) ----
 submission/
 *.zip
+
+# ---- Reports exported by the app at runtime ----
+exports/
+
+# ---- draw.io autosave backups ----
+.$*.bkp

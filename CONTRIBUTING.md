@@ -33,27 +33,25 @@ Commit small and often. Pull `main` into your branch before opening a PR (`git p
 ## Pull requests
 
 - One feature per PR. Keep it small enough to review in 10 minutes.
-- It must build (Debug x64) and you must have run it.
+- It must build with **no warnings** (`/W4` is on).
 - If you changed the DB, update `database/schema.sql` (and `seed.sql` if useful) **in the same PR**, and say so in the PR description so everyone re-runs the scripts.
 - At least one teammate approves before merging. Use *Squash and merge*.
 
 ## Avoiding merge conflicts
 
 - Claim a task in [`docs/PLAN.md`](docs/PLAN.md) before starting.
-- `UARMS/frmMain.h`, `UARMS/UARMS.vcxproj` and `database/schema.sql` are shared hot spots. Keep your edits there small and merge them quickly.
+- `src/ui/Forms.h`, `src/ui/MainForms.cpp` (menus), `src/data/Repositories.h` and `database/schema.sql` are shared hot spots. Keep your edits there small and merge them quickly.
 - Put new logic in **new files** (your own repository/service class) rather than growing shared ones.
 
 ## Code style
 
-- Follow the lab format: one form per `frmXxx.h` (+ `.resx`), designer code inside `#pragma region`, event handlers below it.
-- Name controls by type: `txtName`, `cboDepartment`, `btnSave`, `dataGridView1`/`dgvXxx`, `lblXxx`, `numXxx`, `chkXxx`.
-- Classes `PascalCase`; methods `PascalCase` (`LoadData`, `ClearForm`); local variables `camelCase`.
-- Everything goes in `namespace UARMS`.
-- Every form/class starts with a short comment saying what it does; non-obvious handlers get a one-line comment. Documentation is 10% of the grade.
-- **Never** build SQL by joining user input into the text. Always use `@parameters`:
+- C++/CLI (C++17), 4-space indent, braces on their own line (see `.clang-format`; in VS use *Ctrl+K, Ctrl+D* to format).
+- Classes `PascalCase`; functions and variables `camelCase`; private members end in `_` (`studentNumber_`).
+- Everything goes in `namespace uarms`.
+- Each header starts with a `/** @file ... @brief ... */` comment, and public methods get a one-line `///` comment. Documentation is 10% of the grade.
+- **Never** build SQL by concatenating user input. Always use `?` parameters:
   ```cpp
-  cmd->Parameters->AddWithValue("@code", txtCode->Text->Trim());
+  db_.query("SELECT * FROM students WHERE student_number = ?", {number});
   ```
-- Wrap database calls in `try { ... } catch (Exception^ ex) { MessageBox::Show(Db::FriendlyError(ex), ...); }`.
-- Call `Db::Audit(user->UserId, "CREATE"/"UPDATE"/"DELETE", table, id, details)` after changes.
-- Never commit `config/db.ini`, `x64/`, `.vs/` or `*.vcxproj.user`.
+- Catch `DatabaseError` in the UI layer and show a friendly message. Don't let it crash the app.
+- Never commit `config/db.ini`, build folders, or `.vs/`.
