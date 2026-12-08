@@ -459,6 +459,7 @@ GridPage::GridPage(String^ title) : loading(false)
     grid->DefaultCellStyle->SelectionForeColor = Ui::Ink;
     grid->DefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
     grid->RowTemplate->Height = 42;
+    grid->CellPainting += gcnew DataGridViewCellPaintingEventHandler(this, &GridPage::onCellPainting);
     grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
 
     status = gcnew Label();
@@ -479,6 +480,26 @@ void GridPage::onToolbarResize(Object^, EventArgs^)
 {
     toolbarCard->Visible = toolbar->Controls->Count > 0;
     toolbarCard->Height = toolbar->Height + toolbarCard->Padding.Vertical;
+}
+
+void GridPage::onCellPainting(Object^, DataGridViewCellPaintingEventArgs^ e)
+{
+    // Status and grade values sit in a small box of the same size: no fill, thin black border.
+    if (e->RowIndex < 0 || e->ColumnIndex < 0)
+        return;
+    String^ column = grid->Columns[e->ColumnIndex]->Name;
+    array<String^>^ boxed = {"Status", "Grade", "Active", "Registration", "Employment", "Overall"};
+    String^ text = e->FormattedValue == nullptr ? "" : e->FormattedValue->ToString();
+    if (Array::IndexOf(boxed, column) < 0 || String::IsNullOrWhiteSpace(text))
+        return;
+    e->PaintBackground(e->CellBounds, true);
+    const int width = 96, height = 24;
+    Rectangle box(e->CellBounds.X + 8, e->CellBounds.Y + (e->CellBounds.Height - height) / 2, width, height);
+    e->Graphics->DrawRectangle(Pens::Black, box);
+    TextRenderer::DrawText(e->Graphics, text, e->CellStyle->Font, box, Color::Black,
+                           TextFormatFlags::HorizontalCenter | TextFormatFlags::VerticalCenter |
+                               TextFormatFlags::EndEllipsis);
+    e->Handled = true;
 }
 
 void GridPage::addBottom(Control^ c)
