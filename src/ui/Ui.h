@@ -28,6 +28,38 @@ public ref class Ui abstract sealed
     static System::Drawing::Color Maroon = System::Drawing::Color::FromArgb(196, 48, 48);  ///< errors
     static System::Drawing::Color OnNavy = System::Drawing::Color::White; ///< text drawn on the main colour
 
+    // ---------------------------------------------------------------- look of the app
+    // Change a number here to restyle every window (rebuild and run). Colours are above;
+    // the user can also change colours at run time (user menu -> Appearance).
+    static System::String^ FontName = "Segoe UI"; ///< every text in the app
+    static float TextSize = 9.75f;    ///< table cells
+    static float TitleSize = 20.0f;   ///< page titles ("Students", "My transcript", ...)
+    static int SidebarWidth = 250;    ///< the coloured menu on the left
+    static int MenuItemHeight = 40;   ///< one entry in that menu
+    static int TopBarHeight = 74;     ///< the white bar with the search box and your name
+    static int RowHeight = 42;        ///< one row in a table
+    static int HeaderHeight = 46;     ///< the column titles of a table
+    static int CardRadius = 12;       ///< how round the corners of the white cards are (0 = square)
+    static int CardPadding = 16;      ///< space inside a card
+    static int ButtonHeight = 38;     ///< main (filled) buttons
+    static int ButtonMinWidth = 120;
+    static int SmallButtonHeight = 34; ///< secondary (outlined) buttons
+    static int SmallButtonMinWidth = 90;
+    static int StatusBoxWidth = 96;   ///< the outlined box around Status and Grade values
+    static int StatusBoxHeight = 24;
+
+    /// Fonts in FontName: regular, bold, and semibold (bold when the font has no semibold).
+    static System::Drawing::Font^ font(float size) { return gcnew System::Drawing::Font(FontName, size); }
+    static System::Drawing::Font^ bold(float size)
+    {
+        return gcnew System::Drawing::Font(FontName, size, System::Drawing::FontStyle::Bold);
+    }
+    static System::Drawing::Font^ semibold(float size)
+    {
+        auto f = gcnew System::Drawing::Font(FontName + " Semibold", size);
+        return f->Name == FontName + " Semibold" ? f : bold(size);
+    }
+
     /// Blends a towards b: t = 0 gives a, t = 1 gives b.
     static System::Drawing::Color mix(System::Drawing::Color a, System::Drawing::Color b, float t)
     {

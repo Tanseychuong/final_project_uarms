@@ -325,7 +325,7 @@ MyFeesPage::MyFeesPage(Student^ s) : GridPage("My fees"), student(s)
     payments->AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode::DisplayedCells;
     auto caption = gcnew Label();
     caption->Text = "Payments received";
-    caption->Font = gcnew Drawing::Font("Segoe UI Semibold", 11.0f);
+    caption->Font = Ui::semibold(11.0f);
     caption->Height = 30;
     caption->TextAlign = ContentAlignment::BottomLeft;
     addBottom(payments);
@@ -402,7 +402,7 @@ void ClassListPage::showFor(CourseOffering^ offering)
     form->Text = "Class list - " + offering->ToString();
     form->StartPosition = FormStartPosition::CenterParent;
     form->Size = Drawing::Size(900, 620);
-    form->Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    form->Font = Ui::font(9.5f);
     form->ShowInTaskbar = false;
     auto page = gcnew ClassListPage(offering);
     form->Controls->Add(page);

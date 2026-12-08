@@ -210,14 +210,14 @@ StudentRegistrationPage::StudentRegistrationPage()
     Padding = Windows::Forms::Padding(28, 18, 28, 18);
     auto heading = gcnew Label();
     heading->Text = "Register a new student";
-    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, Drawing::FontStyle::Bold);
+    heading->Font = Ui::bold(Ui::TitleSize);
     heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
     heading->Height = 46;
     auto note = gcnew Label();
     note->Text = "Fill in each tab (fields marked * are required), then click Register student. "
                  "The new student appears on the Students page.";
-    note->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    note->Font = Ui::font(10.0f);
     note->ForeColor = Ui::Muted;
     note->Dock = DockStyle::Top;
     note->Height = 40;

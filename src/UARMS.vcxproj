@@ -147,6 +147,7 @@
     <None Include="..\database\users.sql" />
     <None Include="..\README.md" />
     <None Include="..\CONTRIBUTING.md" />
+    <None Include="..\docs\EDITING_THE_UI.md" />
     <None Include="..\docs\UARMS_ER_Diagram.drawio" />
     <None Include="..\docs\UARMS_UML_Diagrams.drawio" />
   </ItemGroup>

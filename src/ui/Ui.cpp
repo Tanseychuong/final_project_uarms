@@ -79,7 +79,7 @@ FieldDialog::FieldDialog(String^ title)
     MaximizeBox = false;
     MinimizeBox = false;
     ShowInTaskbar = false;
-    Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    Font = Ui::font(9.5f);
     AutoScaleMode = Windows::Forms::AutoScaleMode::Font;
     ClientSize = Drawing::Size(560, 200);
     BackColor = Color::White;
@@ -389,12 +389,12 @@ GridPage::GridPage(String^ title) : loading(false)
     header->Height = 82;
     auto heading = gcnew Label();
     heading->Text = title;
-    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, FontStyle::Bold);
+    heading->Font = Ui::bold(Ui::TitleSize);
     heading->ForeColor = Ui::Ink;
     heading->AutoSize = true;
     heading->Location = Point(0, 0);
     subtitle = gcnew Label();
-    subtitle->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    subtitle->Font = Ui::font(10.0f);
     subtitle->ForeColor = Ui::Muted;
     subtitle->AutoSize = true;
     subtitle->Location = Point(3, 46);
@@ -446,19 +446,19 @@ GridPage::GridPage(String^ title) : loading(false)
     grid->EnableHeadersVisualStyles = false;
     grid->ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle::None;
     grid->ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode::DisableResizing;
-    grid->ColumnHeadersHeight = 46;
+    grid->ColumnHeadersHeight = Ui::HeaderHeight;
     grid->ColumnHeadersDefaultCellStyle->BackColor = Color::White;
     grid->ColumnHeadersDefaultCellStyle->ForeColor = Ui::Ink;
     grid->ColumnHeadersDefaultCellStyle->SelectionBackColor = Color::White;
-    grid->ColumnHeadersDefaultCellStyle->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.75f);
+    grid->ColumnHeadersDefaultCellStyle->Font = Ui::semibold(9.75f);
     grid->ColumnHeadersDefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
     grid->ColumnHeadersDefaultCellStyle->WrapMode = DataGridViewTriState::False;
-    grid->DefaultCellStyle->Font = gcnew Drawing::Font("Segoe UI", 9.75f);
+    grid->DefaultCellStyle->Font = Ui::font(Ui::TextSize);
     grid->DefaultCellStyle->ForeColor = Color::FromArgb(52, 58, 88);
     grid->DefaultCellStyle->SelectionBackColor = Ui::Tint;
     grid->DefaultCellStyle->SelectionForeColor = Ui::Ink;
     grid->DefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
-    grid->RowTemplate->Height = 42;
+    grid->RowTemplate->Height = Ui::RowHeight;
     grid->CellPainting += gcnew DataGridViewCellPaintingEventHandler(this, &GridPage::onCellPainting);
     grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
 
@@ -493,7 +493,7 @@ void GridPage::onCellPainting(Object^, DataGridViewCellPaintingEventArgs^ e)
     if (Array::IndexOf(boxed, column) < 0 || String::IsNullOrWhiteSpace(text))
         return;
     e->PaintBackground(e->CellBounds, true);
-    const int width = 96, height = 24;
+    const int width = Ui::StatusBoxWidth, height = Ui::StatusBoxHeight;
     Rectangle box(e->CellBounds.X + 8, e->CellBounds.Y + (e->CellBounds.Height - height) / 2, width, height);
     e->Graphics->DrawRectangle(Pens::Black, box);
     TextRenderer::DrawText(e->Graphics, text, e->CellStyle->Font, box, Color::Black,
@@ -561,7 +561,7 @@ ComboBox^ GridPage::addFilter(String^ label, System::Collections::IEnumerable^ i
     auto combo = gcnew ComboBox();
     combo->DropDownStyle = ComboBoxStyle::DropDownList;
     combo->FlatStyle = FlatStyle::Flat;
-    combo->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    combo->Font = Ui::font(10.0f);
     combo->Width = width;
     combo->Margin = Windows::Forms::Padding(2, 6, 8, 0);
     for each (Object^ item in items)
@@ -582,7 +582,7 @@ TextBox^ GridPage::addSearch(String^ hint)
     l->ForeColor = Ui::Muted;
     l->Margin = Windows::Forms::Padding(8, 11, 2, 0);
     auto box = gcnew TextBox();
-    box->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    box->Font = Ui::font(10.0f);
     box->KeyDown += gcnew KeyEventHandler(this, &GridPage::onSearchKey);
     Panel^ frame = Widgets::inputFrame(box, 280);
     frame->Margin = Windows::Forms::Padding(2, 0, 8, 0);
@@ -687,7 +687,7 @@ ReportViewer::ReportViewer(ReportGenerator^ r) : report(r)
     Text = r->Title;
     StartPosition = FormStartPosition::CenterParent;
     Size = Drawing::Size(980, 680);
-    Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    Font = Ui::font(9.5f);
     ShowInTaskbar = false;
 
     auto box = gcnew TextBox();

@@ -22,7 +22,7 @@ namespace
 void drawLogo(Graphics^ g, float x, float y, float size)
 {
     g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
-    auto f = gcnew Drawing::Font("Segoe UI", size, FontStyle::Bold);
+    auto f = Ui::bold(size);
     auto fmt = StringFormat::GenericTypographic;
     g->DrawString("UA", f, gcnew SolidBrush(Ui::OnNavy), x, y, fmt);
     float w = g->MeasureString("UA", f, PointF(0, 0), fmt).Width;
@@ -45,14 +45,14 @@ void paintLoginHero(Object^ sender, PaintEventArgs^ e)
 
     drawLogo(g, 42, 40, 22);
     g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
-    g->DrawString("Welcome back", gcnew Drawing::Font("Segoe UI", 30, FontStyle::Bold), gcnew SolidBrush(Ui::OnNavy), 38, 118);
+    g->DrawString("Welcome back", Ui::bold(30), gcnew SolidBrush(Ui::OnNavy), 38, 118);
     g->FillPath(gcnew SolidBrush(Ui::Gold), Widgets::rounded(RectangleF(44, 176, 56, 4), 2)); // gold accent
     g->DrawString("Sign in to manage students, courses, grades\nand fees in one place.",
-                  gcnew Drawing::Font("Segoe UI", 11.5f), gcnew SolidBrush(Color::FromArgb(220, Ui::OnNavy)), 42, 190);
+                  Ui::font(11.5f), gcnew SolidBrush(Color::FromArgb(220, Ui::OnNavy)), 42, 190);
     array<String^>^ points = {"Course requests and approvals", "Grades, transcripts and CGPA",
                               "Fees, payments and reports"};
     auto icon = Widgets::iconFont(11);
-    auto text = gcnew Drawing::Font("Segoe UI", 10.5f);
+    auto text = Ui::font(10.5f);
     for (int i = 0; i < points->Length; ++i)
     {
         float y = 280.0f + i * 36;
@@ -60,7 +60,7 @@ void paintLoginHero(Object^ sender, PaintEventArgs^ e)
         g->DrawString(L"\uE73E", icon, gcnew SolidBrush(Ui::Gold), 47, y + 3);
         g->DrawString(points[i], text, gcnew SolidBrush(Ui::OnNavy), 78, y + 1);
     }
-    g->DrawString(L"LEARN   \u2022   GROW   \u2022   SUCCEED", gcnew Drawing::Font("Segoe UI Semibold", 9),
+    g->DrawString(L"LEARN   \u2022   GROW   \u2022   SUCCEED", Ui::semibold(9),
                   gcnew SolidBrush(Ui::Gold), 42, (float)r.Height - 56);
 }
 
@@ -98,7 +98,7 @@ LoginForm::LoginForm()
     Size = Drawing::Size(1280, 780);
     MinimumSize = Drawing::Size(1000, 640);
     WindowState = FormWindowState::Maximized;
-    Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    Font = Ui::font(10.0f);
     BackColor = Ui::Light;
 
     card = gcnew Card();
@@ -119,21 +119,21 @@ LoginForm::LoginForm()
     form->Dock = DockStyle::Fill;
     form->BackColor = Color::White;
     const int x = 52, w = 386;
-    form->Controls->Add(makeLabel("Sign in to UARMS", gcnew Drawing::Font("Segoe UI", 21, FontStyle::Bold), Ui::Ink, x - 3, 58));
-    form->Controls->Add(makeLabel("Access your dashboard and stay in control.", gcnew Drawing::Font("Segoe UI", 10.5f),
+    form->Controls->Add(makeLabel("Sign in to UARMS", Ui::bold(21), Ui::Ink, x - 3, 58));
+    form->Controls->Add(makeLabel("Access your dashboard and stay in control.", Ui::font(10.5f),
                                   Ui::Muted, x, 104));
 
-    auto bold = gcnew Drawing::Font("Segoe UI Semibold", 10);
+    auto bold = Ui::semibold(10);
     form->Controls->Add(makeLabel("Username", bold, Ui::Ink, x, 156));
     username = gcnew TextBox();
-    username->Font = gcnew Drawing::Font("Segoe UI", 10.5f);
+    username->Font = Ui::font(10.5f);
     Panel^ userFrame = Widgets::inputFrame(username, w);
     userFrame->Location = Point(x, 180);
     form->Controls->Add(userFrame);
 
     form->Controls->Add(makeLabel("Password", bold, Ui::Ink, x, 238));
     password = gcnew TextBox();
-    password->Font = gcnew Drawing::Font("Segoe UI", 10.5f);
+    password->Font = Ui::font(10.5f);
     password->UseSystemPasswordChar = true;
     Panel^ passwordFrame = Widgets::inputFrame(password, w);
     passwordFrame->Location = Point(x, 262);
@@ -162,7 +162,7 @@ LoginForm::LoginForm()
     login->Text = "Sign In";
     Widgets::stylePrimary(login);
     login->AutoSize = false;
-    login->Font = gcnew Drawing::Font("Segoe UI Semibold", 11);
+    login->Font = Ui::semibold(11);
     login->Location = Point(x, 356);
     login->Size = Drawing::Size(w, 46);
     login->Region = gcnew Drawing::Region(Widgets::rounded(RectangleF(0, 0, (float)w, 46), 8));
@@ -239,13 +239,13 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     Size = Drawing::Size(1280, 780);
     MinimumSize = Drawing::Size(1100, 680);
     WindowState = FormWindowState::Maximized; // full screen, like the login window
-    Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    Font = Ui::font(9.5f);
     BackColor = Ui::Light;
 
     // ---- Sidebar: logo and the role's menu (Figures 2a and 2b)
     auto sidebar = gcnew Panel();
     sidebar->Dock = DockStyle::Left;
-    sidebar->Width = 250;
+    sidebar->Width = Ui::SidebarWidth;
     sidebar->BackColor = Ui::Navy;
     auto logo = gcnew Panel();
     logo->Dock = DockStyle::Top;
@@ -254,13 +254,13 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     // The menu scrolls with the mouse wheel when it is taller than the window. It is made wider than
     // its holder by a scroll bar's width, so the scroll bar itself is cut off and stays out of sight.
     auto menuHolder = gcnew Panel();
-    menuHolder->Size = Drawing::Size(250, 600);
+    menuHolder->Size = Drawing::Size(Ui::SidebarWidth, 600);
     menu = gcnew FlowLayoutPanel();
     menu->FlowDirection = FlowDirection::TopDown;
     menu->WrapContents = false;
     menu->AutoScroll = true;
     menu->Padding = Windows::Forms::Padding(14, 0, 10, 14);
-    menu->Bounds = Rectangle(0, 0, 250 + SystemInformation::VerticalScrollBarWidth, 600);
+    menu->Bounds = Rectangle(0, 0, Ui::SidebarWidth + SystemInformation::VerticalScrollBarWidth, 600);
     menu->Anchor = AnchorStyles::Top | AnchorStyles::Bottom | AnchorStyles::Left | AnchorStyles::Right;
     menuHolder->Controls->Add(menu);
     menuHolder->Dock = DockStyle::Fill;
@@ -270,13 +270,13 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     // ---- Top bar: search (Registry) or today's date, and who is logged in
     auto top = gcnew Panel();
     top->Dock = DockStyle::Top;
-    top->Height = 74;
+    top->Height = Ui::TopBarHeight;
     top->BackColor = Color::White;
     top->Paint += gcnew PaintEventHandler(&paintBottomLine);
     if (user->getRole() == Role::Admin)
     {
         searchBox = gcnew TextBox();
-        searchBox->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+        searchBox->Font = Ui::font(10.0f);
         searchBox->KeyDown += gcnew KeyEventHandler(this, &MainForm::onSearch);
         Panel^ frame = Widgets::inputFrame(searchBox, 440);
         auto glass = gcnew Label();
@@ -292,7 +292,7 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     }
     else
         top->Controls->Add(makeLabel(DateTime::Today.ToString("dddd, d MMMM yyyy"),
-                                     gcnew Drawing::Font("Segoe UI", 10.5f), Ui::Muted, 32, 26));
+                                     Ui::font(10.5f), Ui::Muted, 32, 26));
 
     auto who = gcnew FlowLayoutPanel();
     who->Dock = DockStyle::Right;
@@ -308,8 +308,8 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     auto head = dynamic_cast<HeadOfDepartment^>(user);
     if (head != nullptr && head->HeadedDepartment != nullptr)
         role += " (" + head->HeadedDepartment->Code + ")";
-    names->Controls->Add(makeLabel(user->getFullName(), gcnew Drawing::Font("Segoe UI Semibold", 10.5f), Ui::Ink, 0, 1));
-    names->Controls->Add(makeLabel(role, gcnew Drawing::Font("Segoe UI", 9.0f), Ui::Muted, 1, 23));
+    names->Controls->Add(makeLabel(user->getFullName(), Ui::semibold(10.5f), Ui::Ink, 0, 1));
+    names->Controls->Add(makeLabel(role, Ui::font(9.0f), Ui::Muted, 1, 23));
     auto chevron = gcnew Label();
     chevron->Text = L"\uE70D";
     chevron->Font = Widgets::iconFont(10);
@@ -323,7 +323,7 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
 
     // Menu under the name: profile, change password, log out
     userMenu = gcnew Windows::Forms::ContextMenuStrip();
-    userMenu->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    userMenu->Font = Ui::font(10.0f);
     userMenu->Items->Add("My profile", nullptr, gcnew EventHandler(this, &MainForm::onProfile));
     userMenu->Items->Add("Change password", nullptr, gcnew EventHandler(this, &MainForm::onChangePassword));
     userMenu->Items->Add("Appearance...", nullptr, gcnew EventHandler(this, &MainForm::onAppearance));
@@ -398,7 +398,7 @@ void MainForm::addMenuHeading(String^ text)
     auto l = gcnew Label();
     l->Text = text->ToUpperInvariant();
     l->ForeColor = Ui::mix(Ui::OnNavy, Ui::Navy, 0.4f);
-    l->Font = gcnew Drawing::Font("Segoe UI Semibold", 8.5f);
+    l->Font = Ui::semibold(8.5f);
     l->Margin = Windows::Forms::Padding(14, 12, 0, 4);
     l->AutoSize = true;
     menu->Controls->Add(l);
@@ -409,7 +409,7 @@ void MainForm::addMenu(String^ text)
     auto b = gcnew Button();
     b->Text = text; // also read by screen readers; the button is drawn in onMenuPaint
     b->Tag = text;
-    b->Size = Drawing::Size(220, 40);
+    b->Size = Drawing::Size(Ui::SidebarWidth - 30, Ui::MenuItemHeight);
     b->FlatStyle = FlatStyle::Flat;
     b->FlatAppearance->BorderSize = 0;
     b->BackColor = Ui::Navy;
@@ -437,7 +437,7 @@ void MainForm::onMenuPaint(Object^ sender, PaintEventArgs^ e)
     Color fore = active ? Ui::OnNavy : Ui::mix(Ui::OnNavy, Ui::Navy, 0.15f);
     TextRenderer::DrawText(g, Widgets::iconFor(page), Widgets::iconFont(12), Rectangle(14, 0, 26, b->Height), fore,
                            TextFormatFlags::VerticalCenter | TextFormatFlags::HorizontalCenter);
-    TextRenderer::DrawText(g, b->Text, gcnew Drawing::Font(active ? "Segoe UI Semibold" : "Segoe UI", 10.5f),
+    TextRenderer::DrawText(g, b->Text, (active ? Ui::semibold(10.5f) : Ui::font(10.5f)),
                            Rectangle(50, 0, b->Width - 54, b->Height), fore,
                            TextFormatFlags::VerticalCenter | TextFormatFlags::Left | TextFormatFlags::EndEllipsis);
 }
@@ -617,9 +617,9 @@ ProfilePage::ProfilePage(Person^ person)
     auto header = gcnew Panel();
     header->Dock = DockStyle::Top;
     header->Height = 82;
-    header->Controls->Add(makeLabel("My profile", gcnew Drawing::Font("Segoe UI", 20, FontStyle::Bold), Ui::Ink, 0, 0));
+    header->Controls->Add(makeLabel("My profile", Ui::bold(Ui::TitleSize), Ui::Ink, 0, 0));
     header->Controls->Add(makeLabel("Your personal and academic details. To correct any of them, contact the Registry.",
-                                    gcnew Drawing::Font("Segoe UI", 10), Ui::Muted, 3, 46));
+                                    Ui::font(10), Ui::Muted, 3, 46));
 
     // Identity card: initials, name and role
     auto identity = gcnew Card();
@@ -628,11 +628,11 @@ ProfilePage::ProfilePage(Person^ person)
     auto avatar = gcnew Avatar(person->getFullName(), 92);
     avatar->Location = Point(24, 24);
     identity->Controls->Add(avatar);
-    identity->Controls->Add(makeLabel(person->getFullName(), gcnew Drawing::Font("Segoe UI", 20, FontStyle::Bold),
+    identity->Controls->Add(makeLabel(person->getFullName(), Ui::bold(Ui::TitleSize),
                                       Ui::Ink, 132, 30));
     auto pill = gcnew Label();
     pill->Text = EnumText::toText(person->getRole());
-    pill->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.5f);
+    pill->Font = Ui::semibold(9.5f);
     pill->ForeColor = Ui::Navy;
     pill->BackColor = Ui::Tint;
     pill->AutoSize = true;
@@ -654,8 +654,8 @@ ProfilePage::ProfilePage(Person^ person)
     table->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Absolute, 220));
     table->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Percent, 100));
     table->BackColor = Color::White;
-    auto labelFont = gcnew Drawing::Font("Segoe UI", 10);
-    auto valueFont = gcnew Drawing::Font("Segoe UI Semibold", 10);
+    auto labelFont = Ui::font(10);
+    auto valueFont = Ui::semibold(10);
     for each (String^ line in text->ToString()->Split(gcnew array<wchar_t>{'\n'}))
     {
         String^ l = line->TrimEnd();

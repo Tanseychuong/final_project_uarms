@@ -71,9 +71,9 @@ void paintDateBadge(Object^ sender, PaintEventArgs^ e)
     e->Graphics->FillPath(gcnew SolidBrush(Ui::Tint),
                           Widgets::rounded(RectangleF(0, 0, c->Width - 1.0f, c->Height - 1.0f), 8));
     TextRenderer::DrawText(e->Graphics, d.ToString("MMM")->ToUpperInvariant(),
-                           gcnew Drawing::Font("Segoe UI Semibold", 8), Rectangle(0, 5, c->Width, 16), Ui::Navy,
+                           Ui::semibold(8), Rectangle(0, 5, c->Width, 16), Ui::Navy,
                            TextFormatFlags::HorizontalCenter);
-    TextRenderer::DrawText(e->Graphics, d.Day.ToString(), gcnew Drawing::Font("Segoe UI", 15, FontStyle::Bold),
+    TextRenderer::DrawText(e->Graphics, d.Day.ToString(), Ui::bold(15),
                            Rectangle(0, 19, c->Width, 30), Ui::Ink, TextFormatFlags::HorizontalCenter);
 }
 
@@ -99,11 +99,11 @@ DashboardPage::DashboardPage(Person^ person)
     header->Dock = DockStyle::Top;
     header->Height = 82;
     header->Controls->Add(text("Welcome back, " + person->FirstName,
-                               gcnew Drawing::Font("Segoe UI", 20, FontStyle::Bold), Ui::Ink, 0, 0));
+                               Ui::bold(Ui::TitleSize), Ui::Ink, 0, 0));
     header->Controls->Add(text(role == Role::Student ? "Here is a summary of your studies."
                                : role == Role::Admin ? "Here is what is happening across the university today."
                                                      : "Here is a summary of your teaching this semester.",
-                               gcnew Drawing::Font("Segoe UI", 10), Ui::Muted, 3, 46));
+                               Ui::font(10), Ui::Muted, 3, 46));
 
     stats = gcnew TableLayoutPanel();
     stats->Dock = DockStyle::Top;
@@ -168,9 +168,9 @@ void DashboardPage::addStat(String^ icon, String^ title, String^ value, String^ 
     badge->Tag = gcnew array<Object^>{icon, accent};
     badge->Paint += gcnew PaintEventHandler(&paintBadge);
     card->Controls->Add(badge);
-    card->Controls->Add(text(title, gcnew Drawing::Font("Segoe UI Semibold", 9.5f), Ui::Ink, 92, 20));
-    card->Controls->Add(text(value, gcnew Drawing::Font("Segoe UI", 21, FontStyle::Bold), Ui::Ink, 89, 40));
-    card->Controls->Add(text(note, gcnew Drawing::Font("Segoe UI", 9), Ui::Muted, 92, 84));
+    card->Controls->Add(text(title, Ui::semibold(9.5f), Ui::Ink, 92, 20));
+    card->Controls->Add(text(value, Ui::bold(21), Ui::Ink, 89, 40));
+    card->Controls->Add(text(note, Ui::font(9), Ui::Muted, 92, 84));
     stats->Controls->Add(card, column, 0);
 }
 
@@ -187,7 +187,7 @@ Panel^ DashboardPage::addCard(TableLayoutPanel^ row, String^ title)
     }
     auto heading = gcnew Label();
     heading->Text = title;
-    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 11.5f);
+    heading->Font = Ui::semibold(11.5f);
     heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
     heading->Height = 34;
@@ -248,12 +248,12 @@ void DashboardPage::addUpcoming()
         badge->Tag = dates[i];
         badge->Paint += gcnew PaintEventHandler(&paintDateBadge);
         row->Controls->Add(badge);
-        row->Controls->Add(text(titles[i], gcnew Drawing::Font("Segoe UI Semibold", 9.75f), Ui::Ink, 62, 9));
-        row->Controls->Add(text(notes[i], gcnew Drawing::Font("Segoe UI", 9), Ui::Muted, 62, 32));
+        row->Controls->Add(text(titles[i], Ui::semibold(9.75f), Ui::Ink, 62, 9));
+        row->Controls->Add(text(notes[i], Ui::font(9), Ui::Muted, 62, 32));
         list->Controls->Add(row);
     }
     if (shown == 0)
-        list->Controls->Add(text("No upcoming dates.", gcnew Drawing::Font("Segoe UI", 9.5f), Ui::Muted, 0, 4));
+        list->Controls->Add(text("No upcoming dates.", Ui::font(9.5f), Ui::Muted, 0, 4));
     fill(card, list);
 }
 
@@ -272,7 +272,7 @@ void DashboardPage::addActivity(String^ title, DataTable^ rows)
         auto avatar = gcnew Avatar(r["who"]->ToString(), 30);
         avatar->Location = Point(0, 6);
         row->Controls->Add(avatar);
-        row->Controls->Add(text(r["what"]->ToString(), gcnew Drawing::Font("Segoe UI", 9.75f),
+        row->Controls->Add(text(r["what"]->ToString(), Ui::font(9.75f),
                                 Color::FromArgb(52, 58, 88), 44, 11));
         auto when = gcnew Label();
         when->Text = r["at"] == DBNull::Value ? "" : Widgets::timeAgo(Convert::ToDateTime(r["at"]));
@@ -284,7 +284,7 @@ void DashboardPage::addActivity(String^ title, DataTable^ rows)
         list->Controls->Add(row);
     }
     if (rows->Rows->Count == 0)
-        list->Controls->Add(text("Nothing yet.", gcnew Drawing::Font("Segoe UI", 9.5f), Ui::Muted, 0, 4));
+        list->Controls->Add(text("Nothing yet.", Ui::font(9.5f), Ui::Muted, 0, 4));
     fill(card, list);
 }
 
