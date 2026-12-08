@@ -5,6 +5,7 @@
 #include "reports/Reports.h"
 #include "services/AuthService.h"
 #include "ui/Forms.h"
+#include "ui/Theme.h"
 
 using namespace System;
 using namespace System::Windows::Forms;
@@ -76,6 +77,14 @@ int SelfTest::run(String^ connectionString, array<String^>^ args)
     Console::WriteLine("Database: " + builder->Database);
 
     failures = 0;
+    int theme = Array::IndexOf(args, "--theme");
+    if (theme >= 0 && theme + 1 < args->Length)
+    {
+        Drawing::Color m, a;
+        if (!Theme::preset(args[theme + 1], m, a))
+            throw gcnew ArgumentException("Unknown colour scheme: " + args[theme + 1]);
+        Theme::apply(m, a);
+    }
     int shots = Array::IndexOf(args, "--screenshots");
     if (shots >= 0 && shots + 1 < args->Length)
     {
@@ -161,6 +170,13 @@ void SelfTest::screenshots(String^ folder)
     Application::DoEvents();
     save(login, IO::Path::Combine(folder, "00_login.png"));
     login->Close();
+    auto appearance = gcnew AppearanceDialog();
+    appearance->StartPosition = FormStartPosition::Manual;
+    appearance->Location = Drawing::Point(-6000, -6000);
+    appearance->Show();
+    Application::DoEvents();
+    save(appearance, IO::Path::Combine(folder, "00_appearance.png"));
+    appearance->Close();
 
     array<String^>^ logins = {"admin", "admin123", "kmensah", "faculty123", "aowusu", "student123"};
     for (int i = 0; i < logins->Length; i += 2)

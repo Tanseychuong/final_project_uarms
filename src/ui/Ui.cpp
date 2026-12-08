@@ -127,7 +127,7 @@ void FieldDialog::embed(String^ okText, EventHandler^ onOk, String^ cancelText, 
     ok->Text = okText;
     ok->Width = 150;
     ok->BackColor = Ui::Navy;
-    ok->ForeColor = Color::White;
+    ok->ForeColor = Ui::OnNavy;
     ok->FlatStyle = FlatStyle::Flat;
     ok->Click += onOk;
     cancel->DialogResult = Windows::Forms::DialogResult::None;
@@ -459,8 +459,8 @@ GridPage::GridPage(String^ title) : loading(false)
     grid->DefaultCellStyle->SelectionForeColor = Ui::Ink;
     grid->DefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
     grid->RowTemplate->Height = 42;
-    grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
     grid->CellPainting += gcnew DataGridViewCellPaintingEventHandler(this, &GridPage::onCellPainting);
+    grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
 
     status = gcnew Label();
     status->Dock = DockStyle::Bottom;
@@ -484,19 +484,21 @@ void GridPage::onToolbarResize(Object^, EventArgs^)
 
 void GridPage::onCellPainting(Object^, DataGridViewCellPaintingEventArgs^ e)
 {
-    // Status and grade columns show their value as a coloured pill.
-    if (e->RowIndex < 0 || e->ColumnIndex < 0 || e->Value == nullptr)
+    // Status and grade values sit in a small box of the same size: no fill, thin black border.
+    if (e->RowIndex < 0 || e->ColumnIndex < 0)
         return;
-    String^ column = grid->Columns[e->ColumnIndex]->HeaderText;
-    array<String^>^ pillColumns = {"Status", "Grade", "Active", "Registration", "Employment", "Overall"};
-    if (Array::IndexOf(pillColumns, column) < 0)
-        return;
-    String^ text = e->Value->ToString();
-    Color back, fore;
-    if (!Widgets::pillColours(text, back, fore))
+    String^ column = grid->Columns[e->ColumnIndex]->Name;
+    array<String^>^ boxed = {"Status", "Grade", "Active", "Registration", "Employment", "Overall"};
+    String^ text = e->FormattedValue == nullptr ? "" : e->FormattedValue->ToString();
+    if (Array::IndexOf(boxed, column) < 0 || String::IsNullOrWhiteSpace(text))
         return;
     e->PaintBackground(e->CellBounds, true);
-    Widgets::drawPill(e->Graphics, e->CellBounds, text, gcnew Drawing::Font("Segoe UI Semibold", 8.75f));
+    const int width = 96, height = 24;
+    Rectangle box(e->CellBounds.X + 8, e->CellBounds.Y + (e->CellBounds.Height - height) / 2, width, height);
+    e->Graphics->DrawRectangle(Pens::Black, box);
+    TextRenderer::DrawText(e->Graphics, text, e->CellStyle->Font, box, Color::Black,
+                           TextFormatFlags::HorizontalCenter | TextFormatFlags::VerticalCenter |
+                               TextFormatFlags::EndEllipsis);
     e->Handled = true;
 }
 

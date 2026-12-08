@@ -1,7 +1,7 @@
 #pragma once
 // =============================================================================
 // Small drawing helpers and controls for the visual style (based on the
-// EduTrack dashboard design): rounded white cards, status pills, a bar chart,
+// EduTrack dashboard design): rounded white cards, a bar chart,
 // initials avatars and Segoe icon glyphs. Everything is drawn with GDI+ so no
 // extra chart or UI library is needed.
 // =============================================================================
@@ -56,11 +56,6 @@ public ref class Widgets abstract sealed
   public:
     /// A rectangle with rounded corners, for filling, outlining or clipping.
     static System::Drawing::Drawing2D::GraphicsPath^ rounded(System::Drawing::RectangleF r, float radius);
-    /// Colours of the pill for a status or grade text; false when the text gets no pill.
-    static bool pillColours(System::String^ text, System::Drawing::Color% back, System::Drawing::Color% fore);
-    /// Draws text as a rounded pill, vertically centred in cell.
-    static void drawPill(System::Drawing::Graphics^ g, System::Drawing::Rectangle cell, System::String^ text,
-                         System::Drawing::Font^ font);
     /// Icon glyph for a menu entry (font "Segoe MDL2 Assets", part of Windows 10 and 11).
     static System::String^ iconFor(System::String^ page);
     static System::Drawing::Font^ iconFont(float size);

@@ -87,7 +87,7 @@ bin/Debug/uarms.exe --selftest --screenshots shots      # saves the login window
 
 It prints PASS/FAIL per check and exits with 0 when everything passed. `--workflow` refuses to run on the database called `uarms`.
 
-**Look and feel.** The screens follow the EduTrack admin dashboard design: an indigo sidebar with a gold accent, a white top bar with the user's initials, a soft grey page with white rounded cards, coloured status and grade pills, and a role-based Dashboard (key figures, bar charts, upcoming semester dates, recent activity). Everything is drawn with plain WinForms and GDI+ (`ui/Widgets.*`), with no extra UI or chart library.
+**Look and feel.** The screens follow the EduTrack admin dashboard design: an indigo sidebar with a gold accent, a white top bar with the user's initials, a soft grey page with white rounded cards, and a role-based Dashboard (key figures, bar charts, upcoming semester dates, recent activity). Everything is drawn with plain WinForms and GDI+ (`ui/Widgets.*`), with no extra UI or chart library. The colours can be changed from the user menu (top right) -> **Appearance...**: seven ready-made schemes or your own main and accent colours. The choice is saved per Windows user in `%APPDATA%\UARMS\appearance.ini` (`ui/Theme.*`).
 
 ## 4. Project layout
 
@@ -114,7 +114,7 @@ It prints PASS/FAIL per check and exits with 0 when everything passed. `--workfl
     ├── services/             AuthService (login, can/demand), GpaCalculator
     ├── reports/              ReportGenerator (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument
     └── ui/                   Ui helpers, FieldDialog, GridPage, ReportViewer, LoginForm, MainForm, DashboardPage
-                              and the pages; Widgets (cards, pills, bar chart, avatars) for the visual design
+                              and the pages; Widgets (cards, bar chart, avatars) for the visual design
 ```
 
 ## 5. Architecture in one minute (Figure 6)
@@ -152,6 +152,8 @@ The Registry can do every step and can also *Register directly*, which skips ste
 2. `src/data/`: add a repository (copy one in `CatalogueRepositories.cpp`) and declare it in `Repositories.h`.
 3. `src/ui/`: add a `GridPage` subclass (declare it in `Forms.h`): override `reload()` and add buttons with `addAction("Text", gcnew Action(this, &MyPage::method))`. Errors thrown in an action are shown as message boxes for you.
 4. Add the page to `MainForm::menuFor` and `MainForm::createPage`, then run `--selftest`.
+
+New files must be added to the project: in Solution Explorer right-click the group (*Header Files\Models*, *Forms*, ...) and choose *Add → New Item* or *Existing Item*. Visual Studio then lists the file in `src/UARMS.vcxproj` (which builds it) and in `src/UARMS.vcxproj.filters` (which only decides the group it is shown in). Solution Explorer groups: **Header Files** and **Source Files** (each split into Core, Models, Data, Services, Reports), **Forms** (the windows and pages, plus *Shared controls*), **Database** (the SQL scripts), **Config** and **Docs**.
 
 ## 7. Packaging the submission
 

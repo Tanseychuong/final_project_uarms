@@ -14,6 +14,7 @@
 //   uarms.exe --selftest [database] --screenshots <folder>
 //       Draws the login window and every page of each role off screen and
 //       saves them as PNG files (for checking the look without clicking).
+//       Add --theme "<scheme name>" to draw them in another colour scheme.
 // =============================================================================
 
 namespace UARMS

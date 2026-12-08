@@ -10,6 +10,7 @@
 #include "services/AuthService.h"
 #include "SelfTest.h"
 #include "ui/Forms.h"
+#include "ui/Theme.h"
 
 using namespace System;
 using namespace System::Windows::Forms;
@@ -37,6 +38,7 @@ int main(array<String^>^ args)
         return 1;
     }
 
+    Theme::load(); // the colour scheme saved on this computer (user menu -> Appearance)
     auto auth = AuthService::getInstance();
     while (true)
     {
@@ -46,6 +48,11 @@ int main(array<String^>^ args)
 
         auto main = gcnew MainForm(auth->currentPerson());
         DialogResult result = main->ShowDialog();
+        while (result == DialogResult::Yes) // colours changed: rebuild the window, same user and page
+        {
+            main = gcnew MainForm(auth->currentPerson(), main->ReopenPage);
+            result = main->ShowDialog();
+        }
         auth->logout();
         if (result != DialogResult::Retry)
             break; // main window closed (not "Log out"): quit

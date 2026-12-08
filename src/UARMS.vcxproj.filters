@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{813FDEF3-55BF-5937-9E27-1B7B97147697}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Core">
+      <UniqueIdentifier>{5AB7DA4E-84C9-57B1-9503-69CBEB365DE8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Data">
+      <UniqueIdentifier>{B60C39B5-B498-5D41-94DE-25DEDC9F3D47}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Models">
+      <UniqueIdentifier>{5D9D38F8-4BC2-5BE5-ACBB-7C91CAC65981}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Reports">
+      <UniqueIdentifier>{C5EFE43A-9C72-5DD2-9F7E-CB925E774B89}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\Services">
+      <UniqueIdentifier>{EA10A32D-B5BE-59AC-8423-9742C20B2950}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{9C65D65F-4D6A-5106-8ED1-45DFCC28080D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Core">
+      <UniqueIdentifier>{20509734-6391-559C-BCE4-105553C5C9F9}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Data">
+      <UniqueIdentifier>{8E55166F-6601-525F-A7E2-4774C50353B0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Models">
+      <UniqueIdentifier>{D16BE8B5-FBAF-56EC-BBCF-9C46C2658BF8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Reports">
+      <UniqueIdentifier>{BA9B2C09-5FA8-5510-9900-FDB5A851E7C3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\Services">
+      <UniqueIdentifier>{B7851232-BB7D-5DEF-8606-BAF864894B78}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Forms">
+      <UniqueIdentifier>{5EE03E9B-68B2-5923-A554-5A4EA9570048}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Forms\Shared controls">
+      <UniqueIdentifier>{C60B1D63-BAFF-5D43-BF83-1986D2BA0CC7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Database">
+      <UniqueIdentifier>{BB048447-67E2-5245-9A65-1088672031BD}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Config">
+      <UniqueIdentifier>{7E61191F-8BC1-5218-AB04-9FC3BC8FD90C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Docs">
+      <UniqueIdentifier>{197D0106-6CD0-5EBF-8831-6861D6A97F7D}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="SelfTest.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="core\Enums.cpp">
+      <Filter>Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="data\CatalogueRepositories.cpp">
+      <Filter>Source Files\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="data\DatabaseManager.cpp">
+      <Filter>Source Files\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="data\PeopleRepositories.cpp">
+      <Filter>Source Files\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="data\RecordRepositories.cpp">
+      <Filter>Source Files\Data</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Academic.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\AccountsAndFees.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Enrollment.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Faculty.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Grade.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Person.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="models\Student.cpp">
+      <Filter>Source Files\Models</Filter>
+    </ClCompile>
+    <ClCompile Include="reports\PdfDocument.cpp">
+      <Filter>Source Files\Reports</Filter>
+    </ClCompile>
+    <ClCompile Include="reports\Reports.cpp">
+      <Filter>Source Files\Reports</Filter>
+    </ClCompile>
+    <ClCompile Include="services\AuthService.cpp">
+      <Filter>Source Files\Services</Filter>
+    </ClCompile>
+    <ClCompile Include="services\GpaCalculator.cpp">
+      <Filter>Source Files\Services</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\CataloguePages.cpp">
+      <Filter>Forms</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\DashboardPage.cpp">
+      <Filter>Forms</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\MainForms.cpp">
+      <Filter>Forms</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\PeoplePages.cpp">
+      <Filter>Forms</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\StudyPages.cpp">
+      <Filter>Forms</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\Theme.cpp">
+      <Filter>Forms\Shared controls</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\Ui.cpp">
+      <Filter>Forms\Shared controls</Filter>
+    </ClCompile>
+    <ClCompile Include="ui\Widgets.cpp">
+      <Filter>Forms\Shared controls</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="SelfTest.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="core\Enums.h">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="core\Exceptions.h">
+      <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="data\DatabaseManager.h">
+      <Filter>Header Files\Data</Filter>
+    </ClInclude>
+    <ClInclude Include="data\IRepository.h">
+      <Filter>Header Files\Data</Filter>
+    </ClInclude>
+    <ClInclude Include="data\Repositories.h">
+      <Filter>Header Files\Data</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Academic.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\AdminStaff.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\AuditEntry.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Enrollment.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Faculty.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Fees.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Grade.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Person.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\Student.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\UserAccount.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="models\ValueObjects.h">
+      <Filter>Header Files\Models</Filter>
+    </ClInclude>
+    <ClInclude Include="reports\PdfDocument.h">
+      <Filter>Header Files\Reports</Filter>
+    </ClInclude>
+    <ClInclude Include="reports\Reports.h">
+      <Filter>Header Files\Reports</Filter>
+    </ClInclude>
+    <ClInclude Include="services\AuthService.h">
+      <Filter>Header Files\Services</Filter>
+    </ClInclude>
+    <ClInclude Include="services\GpaCalculator.h">
+      <Filter>Header Files\Services</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\Forms.h">
+      <Filter>Forms</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\Theme.h">
+      <Filter>Forms\Shared controls</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\Ui.h">
+      <Filter>Forms\Shared controls</Filter>
+    </ClInclude>
+    <ClInclude Include="ui\Widgets.h">
+      <Filter>Forms\Shared controls</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config">
+      <Filter>Config</Filter>
+    </None>
+    <None Include="..\config\db.example.ini">
+      <Filter>Config</Filter>
+    </None>
+    <None Include="..\database\schema.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="..\database\seed.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="..\database\uarms_backup.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="..\database\users.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="..\README.md">
+      <Filter>Docs</Filter>
+    </None>
+    <None Include="..\CONTRIBUTING.md">
+      <Filter>Docs</Filter>
+    </None>
+    <None Include="..\docs\UARMS_ER_Diagram.drawio">
+      <Filter>Docs</Filter>
+    </None>
+    <None Include="..\docs\UARMS_UML_Diagrams.drawio">
+      <Filter>Docs</Filter>
+    </None>
+  </ItemGroup>
+</Project>
