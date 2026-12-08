@@ -82,10 +82,73 @@
   <ItemGroup>
     <MySqlRuntime Include="..\lib\*.dll" Exclude="..\lib\MySql.Data.dll" />
   </ItemGroup>
+  <!-- Files are listed one by one; UARMS.vcxproj.filters groups them in Solution Explorer. -->
   <ItemGroup>
-    <ClCompile Include="**\*.cpp" />
-    <ClInclude Include="**\*.h" />
+    <ClCompile Include="SelfTest.cpp" />
+    <ClCompile Include="core\Enums.cpp" />
+    <ClCompile Include="data\CatalogueRepositories.cpp" />
+    <ClCompile Include="data\DatabaseManager.cpp" />
+    <ClCompile Include="data\PeopleRepositories.cpp" />
+    <ClCompile Include="data\RecordRepositories.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="models\Academic.cpp" />
+    <ClCompile Include="models\AccountsAndFees.cpp" />
+    <ClCompile Include="models\Enrollment.cpp" />
+    <ClCompile Include="models\Faculty.cpp" />
+    <ClCompile Include="models\Grade.cpp" />
+    <ClCompile Include="models\Person.cpp" />
+    <ClCompile Include="models\Student.cpp" />
+    <ClCompile Include="reports\PdfDocument.cpp" />
+    <ClCompile Include="reports\Reports.cpp" />
+    <ClCompile Include="services\AuthService.cpp" />
+    <ClCompile Include="services\GpaCalculator.cpp" />
+    <ClCompile Include="ui\CataloguePages.cpp" />
+    <ClCompile Include="ui\DashboardPage.cpp" />
+    <ClCompile Include="ui\MainForms.cpp" />
+    <ClCompile Include="ui\PeoplePages.cpp" />
+    <ClCompile Include="ui\StudyPages.cpp" />
+    <ClCompile Include="ui\Theme.cpp" />
+    <ClCompile Include="ui\Ui.cpp" />
+    <ClCompile Include="ui\Widgets.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="SelfTest.h" />
+    <ClInclude Include="core\Enums.h" />
+    <ClInclude Include="core\Exceptions.h" />
+    <ClInclude Include="data\DatabaseManager.h" />
+    <ClInclude Include="data\IRepository.h" />
+    <ClInclude Include="data\Repositories.h" />
+    <ClInclude Include="models\Academic.h" />
+    <ClInclude Include="models\AdminStaff.h" />
+    <ClInclude Include="models\AuditEntry.h" />
+    <ClInclude Include="models\Enrollment.h" />
+    <ClInclude Include="models\Faculty.h" />
+    <ClInclude Include="models\Fees.h" />
+    <ClInclude Include="models\Grade.h" />
+    <ClInclude Include="models\Person.h" />
+    <ClInclude Include="models\Student.h" />
+    <ClInclude Include="models\UserAccount.h" />
+    <ClInclude Include="models\ValueObjects.h" />
+    <ClInclude Include="reports\PdfDocument.h" />
+    <ClInclude Include="reports\Reports.h" />
+    <ClInclude Include="services\AuthService.h" />
+    <ClInclude Include="services\GpaCalculator.h" />
+    <ClInclude Include="ui\Forms.h" />
+    <ClInclude Include="ui\Theme.h" />
+    <ClInclude Include="ui\Ui.h" />
+    <ClInclude Include="ui\Widgets.h" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="App.config" />
+    <None Include="..\config\db.example.ini" />
+    <None Include="..\database\schema.sql" />
+    <None Include="..\database\seed.sql" />
+    <None Include="..\database\uarms_backup.sql" />
+    <None Include="..\database\users.sql" />
+    <None Include="..\README.md" />
+    <None Include="..\CONTRIBUTING.md" />
+    <None Include="..\docs\UARMS_ER_Diagram.drawio" />
+    <None Include="..\docs\UARMS_UML_Diagrams.drawio" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <Target Name="CopyRuntimeFiles" AfterTargets="Build">

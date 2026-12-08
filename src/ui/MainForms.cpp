@@ -6,6 +6,7 @@
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
 #include "services/AuthService.h"
+#include "ui/Theme.h"
 #include "ui/Widgets.h"
 
 using namespace System;
@@ -23,7 +24,7 @@ void drawLogo(Graphics^ g, float x, float y, float size)
     g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
     auto f = gcnew Drawing::Font("Segoe UI", size, FontStyle::Bold);
     auto fmt = StringFormat::GenericTypographic;
-    g->DrawString("UA", f, Brushes::White, x, y, fmt);
+    g->DrawString("UA", f, gcnew SolidBrush(Ui::OnNavy), x, y, fmt);
     float w = g->MeasureString("UA", f, PointF(0, 0), fmt).Width;
     g->DrawString("RMS", f, gcnew SolidBrush(Ui::Gold), x + w, y, fmt);
 }
@@ -36,7 +37,7 @@ void paintLoginHero(Object^ sender, PaintEventArgs^ e)
     Rectangle r = panel->ClientRectangle;
     if (r.Width <= 0 || r.Height <= 0)
         return;
-    auto fill = gcnew LinearGradientBrush(r, Ui::Navy, Color::FromArgb(24, 29, 98), 60.0f);
+    auto fill = gcnew LinearGradientBrush(r, Ui::Navy, Ui::mix(Ui::Navy, Color::Black, 0.35f), 60.0f);
     g->FillRectangle(fill, r);
     // soft decorative circles
     g->FillEllipse(gcnew SolidBrush(Color::FromArgb(18, 255, 255, 255)), r.Width - 190, -110, 320, 320);
@@ -44,10 +45,10 @@ void paintLoginHero(Object^ sender, PaintEventArgs^ e)
 
     drawLogo(g, 42, 40, 22);
     g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
-    g->DrawString("Welcome back", gcnew Drawing::Font("Segoe UI", 30, FontStyle::Bold), Brushes::White, 38, 118);
+    g->DrawString("Welcome back", gcnew Drawing::Font("Segoe UI", 30, FontStyle::Bold), gcnew SolidBrush(Ui::OnNavy), 38, 118);
     g->FillPath(gcnew SolidBrush(Ui::Gold), Widgets::rounded(RectangleF(44, 176, 56, 4), 2)); // gold accent
     g->DrawString("Sign in to manage students, courses, grades\nand fees in one place.",
-                  gcnew Drawing::Font("Segoe UI", 11.5f), gcnew SolidBrush(Color::FromArgb(215, 220, 245)), 42, 190);
+                  gcnew Drawing::Font("Segoe UI", 11.5f), gcnew SolidBrush(Color::FromArgb(220, Ui::OnNavy)), 42, 190);
     array<String^>^ points = {"Course requests and approvals", "Grades, transcripts and CGPA",
                               "Fees, payments and reports"};
     auto icon = Widgets::iconFont(11);
@@ -57,7 +58,7 @@ void paintLoginHero(Object^ sender, PaintEventArgs^ e)
         float y = 280.0f + i * 36;
         g->FillEllipse(gcnew SolidBrush(Color::FromArgb(40, 255, 255, 255)), 42.0f, y - 2, 26.0f, 26.0f);
         g->DrawString(L"\uE73E", icon, gcnew SolidBrush(Ui::Gold), 47, y + 3);
-        g->DrawString(points[i], text, Brushes::White, 78, y + 1);
+        g->DrawString(points[i], text, gcnew SolidBrush(Ui::OnNavy), 78, y + 1);
     }
     g->DrawString(L"LEARN   \u2022   GROW   \u2022   SUCCEED", gcnew Drawing::Font("Segoe UI Semibold", 9),
                   gcnew SolidBrush(Ui::Gold), 42, (float)r.Height - 56);
@@ -231,7 +232,7 @@ void LoginForm::onLogin(Object^, EventArgs^)
 // =============================================================================
 // MainForm
 // =============================================================================
-MainForm::MainForm(Person^ person) : user(person)
+MainForm::MainForm(Person^ person, String^ startPage) : user(person)
 {
     Text = "UARMS - " + user->getFullName() + " (" + EnumText::toText(user->getRole()) + ")";
     StartPosition = FormStartPosition::CenterScreen;
@@ -325,6 +326,7 @@ MainForm::MainForm(Person^ person) : user(person)
     userMenu->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
     userMenu->Items->Add("My profile", nullptr, gcnew EventHandler(this, &MainForm::onProfile));
     userMenu->Items->Add("Change password", nullptr, gcnew EventHandler(this, &MainForm::onChangePassword));
+    userMenu->Items->Add("Appearance...", nullptr, gcnew EventHandler(this, &MainForm::onAppearance));
     userMenu->Items->Add(gcnew ToolStripSeparator());
     userMenu->Items->Add("Log out", nullptr, gcnew EventHandler(this, &MainForm::onLogout));
     for each (Control^ c in gcnew array<Control^>{who, avatar, names, chevron})
@@ -348,7 +350,7 @@ MainForm::MainForm(Person^ person) : user(person)
         else
             addMenu(entry);
     }
-    show("Dashboard");
+    show(String::IsNullOrEmpty(startPage) ? "Dashboard" : startPage);
 }
 
 array<String^>^ MainForm::menuFor(Person^ user)
@@ -395,7 +397,7 @@ void MainForm::addMenuHeading(String^ text)
 {
     auto l = gcnew Label();
     l->Text = text->ToUpperInvariant();
-    l->ForeColor = Color::FromArgb(150, 156, 215);
+    l->ForeColor = Ui::mix(Ui::OnNavy, Ui::Navy, 0.4f);
     l->Font = gcnew Drawing::Font("Segoe UI Semibold", 8.5f);
     l->Margin = Windows::Forms::Padding(14, 12, 0, 4);
     l->AutoSize = true;
@@ -411,7 +413,7 @@ void MainForm::addMenu(String^ text)
     b->FlatStyle = FlatStyle::Flat;
     b->FlatAppearance->BorderSize = 0;
     b->BackColor = Ui::Navy;
-    b->ForeColor = Color::White;
+    b->ForeColor = Ui::OnNavy;
     b->Cursor = Cursors::Hand;
     b->Margin = Windows::Forms::Padding(0, 2, 0, 2);
     b->Click += gcnew EventHandler(this, &MainForm::onMenuClick);
@@ -431,11 +433,8 @@ void MainForm::onMenuPaint(Object^ sender, PaintEventArgs^ e)
     g->SmoothingMode = SmoothingMode::AntiAlias;
     g->Clear(Ui::Navy);
     if (active || hover)
-        g->FillPath(gcnew SolidBrush(active ? Color::FromArgb(72, 80, 180) : Color::FromArgb(55, 63, 160)),
-                    Widgets::rounded(RectangleF(0, 0, b->Width - 1.0f, b->Height - 1.0f), 9));
-    if (active)
-        g->FillPath(gcnew SolidBrush(Ui::Gold), Widgets::rounded(RectangleF(0, 9, 4, b->Height - 18.0f), 2));
-    Color fore = active ? Color::White : Color::FromArgb(214, 218, 246);
+        g->FillRectangle(gcnew SolidBrush(Ui::mix(Ui::Navy, Ui::OnNavy, active ? 0.18f : 0.09f)), b->ClientRectangle);
+    Color fore = active ? Ui::OnNavy : Ui::mix(Ui::OnNavy, Ui::Navy, 0.15f);
     TextRenderer::DrawText(g, Widgets::iconFor(page), Widgets::iconFont(12), Rectangle(14, 0, 26, b->Height), fore,
                            TextFormatFlags::VerticalCenter | TextFormatFlags::HorizontalCenter);
     TextRenderer::DrawText(g, b->Text, gcnew Drawing::Font(active ? "Segoe UI Semibold" : "Segoe UI", 10.5f),
@@ -457,6 +456,18 @@ void MainForm::onUserClick(Object^ sender, EventArgs^)
 {
     auto c = safe_cast<Control^>(sender);
     userMenu->Show(c, Point(0, c->Height));
+}
+
+void MainForm::onAppearance(Object^, EventArgs^)
+{
+    auto d = gcnew AppearanceDialog();
+    if (d->ShowDialog(this) != Windows::Forms::DialogResult::OK)
+        return;
+    Theme::save(d->SchemeName, d->MainColour, d->AccentColour);
+    // Pages read the colours when they are built, so the window is rebuilt (see main.cpp).
+    ReopenPage = currentPage;
+    DialogResult = Windows::Forms::DialogResult::Yes;
+    Close();
 }
 
 void MainForm::onProfile(Object^, EventArgs^)

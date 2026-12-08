@@ -198,11 +198,13 @@ bool Widgets::pillColours(String^ text, Color% back, Color% fore)
     if (String::IsNullOrWhiteSpace(text))
         return false;
     String^ t = text->Trim();
-    Color greenBack = Color::FromArgb(222, 246, 232), green = Color::FromArgb(28, 135, 78);
-    Color amberBack = Color::FromArgb(255, 241, 209), amber = Color::FromArgb(176, 116, 8);
-    Color orangeBack = Color::FromArgb(255, 228, 208), orange = Color::FromArgb(196, 88, 24);
-    Color redBack = Color::FromArgb(253, 226, 226), red = Color::FromArgb(196, 48, 48);
-    Color greyBack = Color::FromArgb(236, 238, 244), grey = Color::FromArgb(98, 104, 128);
+    // Only the capsule is coloured; the text stays plain dark so it reads the same everywhere.
+    Color plain = Color::FromArgb(36, 40, 56);
+    Color greenBack = Color::FromArgb(196, 236, 210), green = plain;
+    Color amberBack = Color::FromArgb(255, 226, 160), amber = plain;
+    Color orangeBack = Color::FromArgb(255, 205, 170), orange = plain;
+    Color redBack = Color::FromArgb(250, 200, 200), red = plain;
+    Color greyBack = Color::FromArgb(224, 227, 236), grey = plain;
 
     array<String^>^ good = {"Active", "Approved", "Registered", "Open", "Yes", "Paid", "Passed", "Full-time"};
     array<String^>^ waiting = {"Pending", "Deferred", "On leave", "Part-time", "Partial"};
@@ -212,7 +214,7 @@ bool Widgets::pillColours(String^ text, Color% back, Color% fore)
     if (Array::IndexOf(waiting, t) >= 0) { back = amberBack; fore = amber; return true; }
     if (Array::IndexOf(bad, t) >= 0) { back = redBack; fore = red; return true; }
     if (Array::IndexOf(neutral, t) >= 0) { back = greyBack; fore = grey; return true; }
-    if (t == "Graduated") { back = Ui::Tint; fore = Ui::Navy; return true; }
+    if (t == "Graduated") { back = Color::FromArgb(206, 214, 250); fore = plain; return true; }
 
     // Letter grades: A green, B green, C amber, D orange, E and F red.
     if (t->Length <= 2 && Char::IsLetter(t[0]) && (t->Length == 1 || t[1] == '+' || t[1] == '-'))
@@ -282,9 +284,9 @@ void Widgets::stylePrimary(Button^ b)
 {
     b->FlatStyle = FlatStyle::Flat;
     b->FlatAppearance->BorderSize = 0;
-    b->FlatAppearance->MouseOverBackColor = Color::FromArgb(56, 64, 168);
+    b->FlatAppearance->MouseOverBackColor = Ui::mix(Ui::Navy, Ui::OnNavy, 0.12f);
     b->BackColor = Ui::Navy;
-    b->ForeColor = Color::White;
+    b->ForeColor = Ui::OnNavy;
     b->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.75f);
     b->Cursor = Cursors::Hand;
     b->AutoSize = true;

@@ -127,7 +127,7 @@ void FieldDialog::embed(String^ okText, EventHandler^ onOk, String^ cancelText, 
     ok->Text = okText;
     ok->Width = 150;
     ok->BackColor = Ui::Navy;
-    ok->ForeColor = Color::White;
+    ok->ForeColor = Ui::OnNavy;
     ok->FlatStyle = FlatStyle::Flat;
     ok->Click += onOk;
     cancel->DialogResult = Windows::Forms::DialogResult::None;

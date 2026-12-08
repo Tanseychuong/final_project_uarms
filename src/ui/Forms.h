@@ -37,7 +37,11 @@ public ref class LoginForm : public System::Windows::Forms::Form
 public ref class MainForm : public System::Windows::Forms::Form
 {
   public:
-    MainForm(Person^ user);
+    MainForm(Person^ user) : MainForm(user, nullptr) {}
+    /// startPage: the menu entry to open first (nullptr = Dashboard).
+    MainForm(Person^ user, System::String^ startPage);
+    /// After closing with DialogResult::Yes (colours changed): the page to open in the rebuilt window.
+    property System::String^ ReopenPage;
     /// Builds the page behind a menu entry for the logged-in user (also used by --selftest).
     static System::Windows::Forms::Control^ createPage(System::String^ page);
     /// The menu entries a role sees (Figures 2a and 2b).
@@ -55,6 +59,7 @@ public ref class MainForm : public System::Windows::Forms::Form
     void onMenuHover(System::Object^ sender, System::EventArgs^ e);
     void onUserClick(System::Object^ sender, System::EventArgs^ e);
     void onProfile(System::Object^ sender, System::EventArgs^ e);
+    void onAppearance(System::Object^ sender, System::EventArgs^ e);
     void onSearch(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
     void onChangePassword(System::Object^ sender, System::EventArgs^ e);
     void onLogout(System::Object^ sender, System::EventArgs^ e);
