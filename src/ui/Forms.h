@@ -24,6 +24,10 @@ public ref class LoginForm : public System::Windows::Forms::Form
 
   private:
     void onLogin(System::Object^ sender, System::EventArgs^ e);
+    /// Keeps the card in the middle of the window whenever the window changes size.
+    void onResize(System::Object^ sender, System::EventArgs^ e);
+    void onTogglePassword(System::Object^ sender, System::EventArgs^ e);
+    System::Windows::Forms::Panel^ card;
     System::Windows::Forms::TextBox^ username;
     System::Windows::Forms::TextBox^ password;
     System::Windows::Forms::Label^ message;
@@ -38,18 +42,54 @@ public ref class MainForm : public System::Windows::Forms::Form
     static System::Windows::Forms::Control^ createPage(System::String^ page);
     /// The menu entries a role sees (Figures 2a and 2b).
     static array<System::String^>^ menuFor(Person^ user);
+    /// The grey line under a page's title.
+    static System::String^ subtitleFor(System::String^ page);
+    /// Opens a menu entry (used by --selftest for screenshots).
+    void showPage(System::String^ page);
 
   private:
     void addMenu(System::String^ text);
     void addMenuHeading(System::String^ text);
     void onMenuClick(System::Object^ sender, System::EventArgs^ e);
+    void onMenuPaint(System::Object^ sender, System::Windows::Forms::PaintEventArgs^ e);
+    void onMenuHover(System::Object^ sender, System::EventArgs^ e);
+    void onUserClick(System::Object^ sender, System::EventArgs^ e);
+    void onProfile(System::Object^ sender, System::EventArgs^ e);
+    void onSearch(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
     void onChangePassword(System::Object^ sender, System::EventArgs^ e);
     void onLogout(System::Object^ sender, System::EventArgs^ e);
     void show(System::String^ page);
 
+    Person^ user;
+    System::String^ currentPage;
     System::Windows::Forms::FlowLayoutPanel^ menu;
     System::Windows::Forms::Panel^ content;
-    System::Windows::Forms::Button^ activeButton;
+    System::Windows::Forms::TextBox^ searchBox;
+    System::Windows::Forms::ContextMenuStrip^ userMenu;
+};
+
+/// The first page after logging in: key figures, two charts, upcoming dates and recent activity,
+/// chosen for the user's role.
+public ref class DashboardPage : public System::Windows::Forms::UserControl
+{
+  public:
+    DashboardPage(Person^ person);
+
+  private:
+    void addStat(System::String^ icon, System::String^ title, System::String^ value, System::String^ note,
+                 System::Drawing::Color accent);
+    System::Windows::Forms::Panel^ addCard(System::Windows::Forms::TableLayoutPanel^ row, System::String^ title);
+    void addChart(System::String^ title, System::Data::DataTable^ data, System::String^ format);
+    void addUpcoming();
+    void addActivity(System::String^ title, System::Data::DataTable^ rows);
+    void forAdmin();
+    void forStudent(Student^ student);
+    void forLecturer(Faculty^ lecturer);
+    static int currentSemesterId();
+
+    System::Windows::Forms::TableLayoutPanel^ stats;
+    System::Windows::Forms::TableLayoutPanel^ middle;
+    System::Windows::Forms::Panel^ bottom;
 };
 
 // ----------------------------------------------------------------------------- shared
@@ -161,14 +201,35 @@ public ref class StudentsPage : public GridPage
     StudentsPage();
     virtual void reload() override;
 
+    /// The student form (Personal, Academic, Guardian tabs), shared by editing and registration.
+    static FieldDialog^ buildForm(System::String^ title, Student^ s);
+    /// Copies the form into s, validates it and saves it through AdminStaff::captureStudent.
+    static void saveForm(FieldDialog^ d, Student^ s);
+
+    /// Shows the students matching text (used by the search box in the top bar).
+    void searchFor(System::String^ text);
+
   private:
-    void add();
     void edit();
     void remove();
     void transcript();
     void createLogin();
-    void editStudent(Student^ s);
     System::Windows::Forms::TextBox^ search;
+};
+
+/// UC13 "Register student": a page of its own, separate from the student list.
+public ref class StudentRegistrationPage : public System::Windows::Forms::UserControl
+{
+  public:
+    StudentRegistrationPage();
+
+  private:
+    void newForm();
+    void onRegister(System::Object^ sender, System::EventArgs^ e);
+    void onClear(System::Object^ sender, System::EventArgs^ e);
+    System::Windows::Forms::Panel^ host;
+    FieldDialog^ form;
+    Student^ student;
 };
 
 public ref class FacultyPage : public GridPage
@@ -337,7 +398,7 @@ public ref class ReportsPage : public System::Windows::Forms::UserControl
     void onGraduating(System::Object^ sender, System::EventArgs^ e);
     void onFees(System::Object^ sender, System::EventArgs^ e);
     void onClassList(System::Object^ sender, System::EventArgs^ e);
-    System::Windows::Forms::GroupBox^ group(System::String^ title, System::String^ description);
+    System::Windows::Forms::Panel^ group(System::String^ title, System::String^ description);
     System::Windows::Forms::ComboBox^ combo(System::Collections::IEnumerable^ items, bool allowAll);
 
     System::Windows::Forms::FlowLayoutPanel^ body;

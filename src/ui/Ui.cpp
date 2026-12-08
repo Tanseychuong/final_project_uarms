@@ -1,4 +1,5 @@
 #include "ui/Ui.h"
+#include "ui/Widgets.h"
 #include "core/Exceptions.h"
 #include "data/Repositories.h"
 #include "reports/Reports.h"
@@ -81,20 +82,28 @@ FieldDialog::FieldDialog(String^ title)
     Font = gcnew Drawing::Font("Segoe UI", 9.5f);
     AutoScaleMode = Windows::Forms::AutoScaleMode::Font;
     ClientSize = Drawing::Size(560, 200);
+    BackColor = Color::White;
 
     auto buttons = gcnew FlowLayoutPanel();
     buttons->Dock = DockStyle::Bottom;
     buttons->FlowDirection = FlowDirection::RightToLeft;
-    buttons->Height = 48;
-    buttons->Padding = Windows::Forms::Padding(8);
-    auto cancel = gcnew Button();
+    buttons->Height = 56;
+    buttons->Padding = Windows::Forms::Padding(10);
+    buttons->BackColor = Ui::Light;
+    cancel = gcnew Button();
     cancel->Text = "Cancel";
     cancel->DialogResult = Windows::Forms::DialogResult::Cancel;
     cancel->Size = Drawing::Size(96, 30);
-    auto ok = gcnew Button();
+    Widgets::styleSecondary(cancel);
+    cancel->AutoSize = false;
+    cancel->Size = Drawing::Size(100, 36);
+    ok = gcnew Button();
     ok->Text = "OK";
     ok->DialogResult = Windows::Forms::DialogResult::OK;
-    ok->Size = Drawing::Size(96, 30);
+    Widgets::stylePrimary(ok);
+    ok->AutoSize = false;
+    ok->MinimumSize = Drawing::Size(0, 0);
+    ok->Size = Drawing::Size(110, 36);
     buttons->Controls->Add(cancel);
     buttons->Controls->Add(ok);
     AcceptButton = ok;
@@ -108,6 +117,24 @@ FieldDialog::FieldDialog(String^ title)
     Controls->Add(buttons);
 }
 
+void FieldDialog::embed(String^ okText, EventHandler^ onOk, String^ cancelText, EventHandler^ onCancel)
+{
+    TopLevel = false;
+    FormBorderStyle = Windows::Forms::FormBorderStyle::None;
+    AcceptButton = nullptr;
+    CancelButton = nullptr;
+    ok->DialogResult = Windows::Forms::DialogResult::None;
+    ok->Text = okText;
+    ok->Width = 150;
+    ok->BackColor = Ui::Navy;
+    ok->ForeColor = Color::White;
+    ok->FlatStyle = FlatStyle::Flat;
+    ok->Click += onOk;
+    cancel->DialogResult = Windows::Forms::DialogResult::None;
+    cancel->Text = cancelText;
+    cancel->Click += onCancel;
+}
+
 void FieldDialog::addTab(String^ title)
 {
     if (tabs == nullptr)
@@ -119,6 +146,7 @@ void FieldDialog::addTab(String^ title)
         {
             body->Controls->Remove(current);
             auto general = gcnew TabPage("General");
+            general->BackColor = Color::White;
             general->Padding = Windows::Forms::Padding(8);
             general->AutoScroll = true;
             general->Controls->Add(current);
@@ -126,6 +154,7 @@ void FieldDialog::addTab(String^ title)
         }
     }
     auto page = gcnew TabPage(title);
+    page->BackColor = Color::White;
     page->Padding = Windows::Forms::Padding(8);
     page->AutoScroll = true;
     tabs->TabPages->Add(page);
@@ -351,21 +380,54 @@ List<Object^>^ FieldDialog::ticked(String^ key)
 GridPage::GridPage(String^ title) : loading(false)
 {
     Dock = DockStyle::Fill;
-    BackColor = Color::White;
-    Padding = Windows::Forms::Padding(16, 12, 16, 8);
+    BackColor = Ui::Light;
+    Padding = Windows::Forms::Padding(28, 18, 28, 18);
 
+    // Header: big title, grey subtitle, main action on the right
+    auto header = gcnew Panel();
+    header->Dock = DockStyle::Top;
+    header->Height = 82;
     auto heading = gcnew Label();
     heading->Text = title;
-    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 15.0f);
-    heading->ForeColor = Ui::Navy;
-    heading->Dock = DockStyle::Top;
-    heading->Height = 40;
+    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, FontStyle::Bold);
+    heading->ForeColor = Ui::Ink;
+    heading->AutoSize = true;
+    heading->Location = Point(0, 0);
+    subtitle = gcnew Label();
+    subtitle->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    subtitle->ForeColor = Ui::Muted;
+    subtitle->AutoSize = true;
+    subtitle->Location = Point(3, 46);
+    primaryBar = gcnew FlowLayoutPanel();
+    primaryBar->Dock = DockStyle::Right;
+    primaryBar->FlowDirection = FlowDirection::RightToLeft;
+    primaryBar->AutoSize = true;
+    primaryBar->WrapContents = false;
+    primaryBar->Padding = Windows::Forms::Padding(0, 6, 0, 0);
+    header->Controls->Add(primaryBar);
+    header->Controls->Add(heading);
+    header->Controls->Add(subtitle);
 
+    // Card with the filters, search box and other actions (hidden until something is added)
+    toolbarCard = gcnew Card();
+    toolbarCard->Dock = DockStyle::Top;
+    toolbarCard->Padding = Windows::Forms::Padding(12, 10, 12, 8);
+    toolbarCard->Visible = false;
     toolbar = gcnew FlowLayoutPanel();
     toolbar->Dock = DockStyle::Top;
     toolbar->AutoSize = true;
     toolbar->WrapContents = true;
-    toolbar->Padding = Windows::Forms::Padding(0, 0, 0, 6);
+    toolbar->BackColor = Color::White;
+    toolbar->SizeChanged += gcnew EventHandler(this, &GridPage::onToolbarResize);
+    toolbarCard->Controls->Add(toolbar);
+    auto gap = gcnew Panel();
+    gap->Dock = DockStyle::Top;
+    gap->Height = 14;
+
+    // Card with the table
+    gridCard = gcnew Card();
+    gridCard->Dock = DockStyle::Fill;
+    gridCard->Padding = Windows::Forms::Padding(10, 6, 10, 4);
 
     grid = gcnew DataGridView();
     grid->Dock = DockStyle::Fill;
@@ -376,25 +438,66 @@ GridPage::GridPage(String^ title) : loading(false)
     grid->MultiSelect = false;
     grid->SelectionMode = DataGridViewSelectionMode::FullRowSelect;
     grid->RowHeadersVisible = false;
-    grid->AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode::DisplayedCells;
+    grid->AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode::Fill;
     grid->BackgroundColor = Color::White;
-    grid->BorderStyle = Windows::Forms::BorderStyle::FixedSingle;
+    grid->BorderStyle = Windows::Forms::BorderStyle::None;
+    grid->CellBorderStyle = DataGridViewCellBorderStyle::SingleHorizontal;
+    grid->GridColor = Color::FromArgb(236, 238, 244);
     grid->EnableHeadersVisualStyles = false;
-    grid->ColumnHeadersDefaultCellStyle->BackColor = Ui::Light;
-    grid->ColumnHeadersDefaultCellStyle->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.5f);
-    grid->AlternatingRowsDefaultCellStyle->BackColor = Color::FromArgb(250, 251, 253);
+    grid->ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle::None;
+    grid->ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode::DisableResizing;
+    grid->ColumnHeadersHeight = 46;
+    grid->ColumnHeadersDefaultCellStyle->BackColor = Color::White;
+    grid->ColumnHeadersDefaultCellStyle->ForeColor = Ui::Ink;
+    grid->ColumnHeadersDefaultCellStyle->SelectionBackColor = Color::White;
+    grid->ColumnHeadersDefaultCellStyle->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.75f);
+    grid->ColumnHeadersDefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
+    grid->ColumnHeadersDefaultCellStyle->WrapMode = DataGridViewTriState::False;
+    grid->DefaultCellStyle->Font = gcnew Drawing::Font("Segoe UI", 9.75f);
+    grid->DefaultCellStyle->ForeColor = Color::FromArgb(52, 58, 88);
+    grid->DefaultCellStyle->SelectionBackColor = Ui::Tint;
+    grid->DefaultCellStyle->SelectionForeColor = Ui::Ink;
+    grid->DefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
+    grid->RowTemplate->Height = 42;
     grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
+    grid->CellPainting += gcnew DataGridViewCellPaintingEventHandler(this, &GridPage::onCellPainting);
 
     status = gcnew Label();
     status->Dock = DockStyle::Bottom;
-    status->Height = 26;
-    status->ForeColor = Color::DimGray;
+    status->Height = 30;
+    status->ForeColor = Ui::Muted;
     status->TextAlign = ContentAlignment::MiddleLeft;
+    gridCard->Controls->Add(grid);
+    gridCard->Controls->Add(status);
 
-    Controls->Add(grid);
-    Controls->Add(status);
-    Controls->Add(toolbar);
-    Controls->Add(heading);
+    Controls->Add(gridCard);
+    Controls->Add(gap);
+    Controls->Add(toolbarCard);
+    Controls->Add(header);
+}
+
+void GridPage::onToolbarResize(Object^, EventArgs^)
+{
+    toolbarCard->Visible = toolbar->Controls->Count > 0;
+    toolbarCard->Height = toolbar->Height + toolbarCard->Padding.Vertical;
+}
+
+void GridPage::onCellPainting(Object^, DataGridViewCellPaintingEventArgs^ e)
+{
+    // Status and grade columns show their value as a coloured pill.
+    if (e->RowIndex < 0 || e->ColumnIndex < 0 || e->Value == nullptr)
+        return;
+    String^ column = grid->Columns[e->ColumnIndex]->HeaderText;
+    array<String^>^ pillColumns = {"Status", "Grade", "Active", "Registration", "Employment", "Overall"};
+    if (Array::IndexOf(pillColumns, column) < 0)
+        return;
+    String^ text = e->Value->ToString();
+    Color back, fore;
+    if (!Widgets::pillColours(text, back, fore))
+        return;
+    e->PaintBackground(e->CellBounds, true);
+    Widgets::drawPill(e->Graphics, e->CellBounds, text, gcnew Drawing::Font("Segoe UI Semibold", 8.75f));
+    e->Handled = true;
 }
 
 void GridPage::addBottom(Control^ c)
@@ -402,7 +505,7 @@ void GridPage::addBottom(Control^ c)
     c->Dock = DockStyle::Bottom;
     Controls->Add(c);
     c->SendToBack();
-    grid->BringToFront();
+    gridCard->BringToFront();
 }
 
 void GridPage::safeReload()
@@ -426,12 +529,23 @@ Button^ GridPage::addAction(String^ text, Action^ action)
 {
     auto b = gcnew Button();
     b->Text = text;
-    b->AutoSize = true;
-    b->MinimumSize = Drawing::Size(90, 30);
     b->Tag = action;
-    b->FlatStyle = FlatStyle::System;
+    Widgets::styleSecondary(b);
+    b->Margin = Windows::Forms::Padding(0, 3, 8, 3);
     b->Click += gcnew EventHandler(this, &GridPage::onActionClick);
     toolbar->Controls->Add(b);
+    return b;
+}
+
+Button^ GridPage::addPrimaryAction(String^ text, Action^ action)
+{
+    auto b = gcnew Button();
+    b->Text = text;
+    b->Tag = action;
+    Widgets::stylePrimary(b);
+    b->Margin = Windows::Forms::Padding(10, 0, 0, 0);
+    b->Click += gcnew EventHandler(this, &GridPage::onActionClick);
+    primaryBar->Controls->Add(b);
     return b;
 }
 
@@ -440,11 +554,14 @@ ComboBox^ GridPage::addFilter(String^ label, System::Collections::IEnumerable^ i
     auto l = gcnew Label();
     l->Text = label;
     l->AutoSize = true;
-    l->Margin = Windows::Forms::Padding(12, 8, 2, 0);
+    l->ForeColor = Ui::Muted;
+    l->Margin = Windows::Forms::Padding(8, 11, 2, 0);
     auto combo = gcnew ComboBox();
     combo->DropDownStyle = ComboBoxStyle::DropDownList;
+    combo->FlatStyle = FlatStyle::Flat;
+    combo->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
     combo->Width = width;
-    combo->Margin = Windows::Forms::Padding(2, 4, 2, 0);
+    combo->Margin = Windows::Forms::Padding(2, 6, 8, 0);
     for each (Object^ item in items)
         combo->Items->Add(item);
     if (combo->Items->Count > 0)
@@ -460,13 +577,16 @@ TextBox^ GridPage::addSearch(String^ hint)
     auto l = gcnew Label();
     l->Text = hint;
     l->AutoSize = true;
-    l->Margin = Windows::Forms::Padding(12, 8, 2, 0);
+    l->ForeColor = Ui::Muted;
+    l->Margin = Windows::Forms::Padding(8, 11, 2, 0);
     auto box = gcnew TextBox();
-    box->Width = 200;
-    box->Margin = Windows::Forms::Padding(2, 4, 2, 0);
+    box->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
     box->KeyDown += gcnew KeyEventHandler(this, &GridPage::onSearchKey);
+    Panel^ frame = Widgets::inputFrame(box, 280);
+    frame->Margin = Windows::Forms::Padding(2, 0, 8, 0);
     toolbar->Controls->Add(l);
-    toolbar->Controls->Add(box);
+    toolbar->Controls->Add(frame);
+    Widgets::setPlaceholder(box, "Type and press Enter");
     return box;
 }
 
@@ -493,8 +613,13 @@ void GridPage::endRows()
     if (grid->Columns->Contains("_item"))
         grid->Columns["_item"]->Visible = false;
     for each (DataGridViewColumn^ c in grid->Columns)
+    {
         c->SortMode = DataGridViewColumnSortMode::Automatic;
-    setStatus(table->Rows->Count.ToString() + (table->Rows->Count == 1 ? " record" : " records"));
+        // Fill the width, but never squeeze a column below its content (then the table scrolls).
+        c->MinimumWidth = Math::Max(60, Math::Min(420, c->GetPreferredWidth(DataGridViewAutoSizeColumnMode::AllCells, true)));
+    }
+    int n = table->Rows->Count;
+    setStatus("Showing " + n.ToString() + (n == 1 ? " record" : " records"));
 }
 
 Object^ GridPage::selected()
@@ -575,19 +700,21 @@ ReportViewer::ReportViewer(ReportGenerator^ r) : report(r)
 
     auto bar = gcnew FlowLayoutPanel();
     bar->Dock = DockStyle::Top;
-    bar->Height = 42;
-    bar->Padding = Windows::Forms::Padding(6);
+    bar->Height = 56;
+    bar->Padding = Windows::Forms::Padding(10);
+    bar->BackColor = Ui::Light;
     auto print = gcnew Button();
     print->Text = "Print...";
-    print->Size = Drawing::Size(100, 30);
+    Widgets::styleSecondary(print);
     print->Click += gcnew EventHandler(this, &ReportViewer::onPrint);
     auto exportButton = gcnew Button();
     exportButton->Text = "Export...";
-    exportButton->Size = Drawing::Size(100, 30);
+    Widgets::stylePrimary(exportButton);
+    exportButton->Margin = Windows::Forms::Padding(0, 0, 8, 0);
     exportButton->Click += gcnew EventHandler(this, &ReportViewer::onExport);
     auto close = gcnew Button();
     close->Text = "Close";
-    close->Size = Drawing::Size(100, 30);
+    Widgets::styleSecondary(close);
     close->DialogResult = Windows::Forms::DialogResult::Cancel;
     CancelButton = close;
     bar->Controls->Add(print);

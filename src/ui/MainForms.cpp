@@ -1,86 +1,200 @@
 // LoginForm, MainForm and ProfilePage.
+// The look follows the EduTrack dashboard design: an indigo sidebar with a gold
+// accent, a white top bar, a soft grey page and white rounded cards.
 #include "ui/Forms.h"
 #include "core/Exceptions.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
 #include "services/AuthService.h"
+#include "ui/Widgets.h"
 
 using namespace System;
 using namespace System::Drawing;
+using namespace System::Drawing::Drawing2D;
 using namespace System::Windows::Forms;
 
 namespace UARMS
 {
+namespace
+{
+/// Draws the "UARMS" logo: "UA" in white and "RMS" in gold.
+void drawLogo(Graphics^ g, float x, float y, float size)
+{
+    g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
+    auto f = gcnew Drawing::Font("Segoe UI", size, FontStyle::Bold);
+    auto fmt = StringFormat::GenericTypographic;
+    g->DrawString("UA", f, Brushes::White, x, y, fmt);
+    float w = g->MeasureString("UA", f, PointF(0, 0), fmt).Width;
+    g->DrawString("RMS", f, gcnew SolidBrush(Ui::Gold), x + w, y, fmt);
+}
+
+void paintLoginHero(Object^ sender, PaintEventArgs^ e)
+{
+    auto panel = safe_cast<Control^>(sender);
+    Graphics^ g = e->Graphics;
+    g->SmoothingMode = SmoothingMode::AntiAlias;
+    Rectangle r = panel->ClientRectangle;
+    if (r.Width <= 0 || r.Height <= 0)
+        return;
+    auto fill = gcnew LinearGradientBrush(r, Ui::Navy, Color::FromArgb(24, 29, 98), 60.0f);
+    g->FillRectangle(fill, r);
+    // soft decorative circles
+    g->FillEllipse(gcnew SolidBrush(Color::FromArgb(18, 255, 255, 255)), r.Width - 190, -110, 320, 320);
+    g->FillEllipse(gcnew SolidBrush(Color::FromArgb(14, 255, 255, 255)), -90, r.Height - 210, 300, 300);
+
+    drawLogo(g, 42, 40, 22);
+    g->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
+    g->DrawString("Welcome back", gcnew Drawing::Font("Segoe UI", 30, FontStyle::Bold), Brushes::White, 38, 118);
+    g->FillPath(gcnew SolidBrush(Ui::Gold), Widgets::rounded(RectangleF(44, 176, 56, 4), 2)); // gold accent
+    g->DrawString("Sign in to manage students, courses, grades\nand fees in one place.",
+                  gcnew Drawing::Font("Segoe UI", 11.5f), gcnew SolidBrush(Color::FromArgb(215, 220, 245)), 42, 190);
+    array<String^>^ points = {"Course requests and approvals", "Grades, transcripts and CGPA",
+                              "Fees, payments and reports"};
+    auto icon = Widgets::iconFont(11);
+    auto text = gcnew Drawing::Font("Segoe UI", 10.5f);
+    for (int i = 0; i < points->Length; ++i)
+    {
+        float y = 280.0f + i * 36;
+        g->FillEllipse(gcnew SolidBrush(Color::FromArgb(40, 255, 255, 255)), 42.0f, y - 2, 26.0f, 26.0f);
+        g->DrawString(L"\uE73E", icon, gcnew SolidBrush(Ui::Gold), 47, y + 3);
+        g->DrawString(points[i], text, Brushes::White, 78, y + 1);
+    }
+    g->DrawString(L"LEARN   \u2022   GROW   \u2022   SUCCEED", gcnew Drawing::Font("Segoe UI Semibold", 9),
+                  gcnew SolidBrush(Ui::Gold), 42, (float)r.Height - 56);
+}
+
+void paintBottomLine(Object^ sender, PaintEventArgs^ e)
+{
+    auto c = safe_cast<Control^>(sender);
+    e->Graphics->DrawLine(gcnew Pen(Ui::Border), 0, c->Height - 1, c->Width, c->Height - 1);
+}
+
+void paintSidebarLogo(Object^, PaintEventArgs^ e)
+{
+    drawLogo(e->Graphics, 28, 26, 22);
+}
+
+Label^ makeLabel(String^ text, Drawing::Font^ font, Color colour, int x, int y)
+{
+    auto l = gcnew Label();
+    l->Text = text;
+    l->Font = font;
+    l->ForeColor = colour;
+    l->AutoSize = true;
+    l->Location = Point(x, y);
+    return l;
+}
+} // namespace
+
 // =============================================================================
 // LoginForm (UC01)
 // =============================================================================
 LoginForm::LoginForm()
 {
     Text = "UARMS - Log in";
-    FormBorderStyle = Windows::Forms::FormBorderStyle::FixedDialog;
-    MaximizeBox = false;
+    // Full screen, with the log-in card kept in the middle.
     StartPosition = FormStartPosition::CenterScreen;
-    ClientSize = Drawing::Size(420, 330);
+    Size = Drawing::Size(1280, 780);
+    MinimumSize = Drawing::Size(1000, 640);
+    WindowState = FormWindowState::Maximized;
     Font = gcnew Drawing::Font("Segoe UI", 10.0f);
-    BackColor = Color::White;
+    BackColor = Ui::Light;
 
-    auto banner = gcnew Panel();
-    banner->Dock = DockStyle::Top;
-    banner->Height = 92;
-    banner->BackColor = Ui::Navy;
-    auto name = gcnew Label();
-    name->Text = "UARMS";
-    name->Font = gcnew Drawing::Font("Segoe UI Semibold", 22.0f);
-    name->ForeColor = Color::White;
-    name->AutoSize = true;
-    name->Location = Point(24, 12);
-    auto subtitle = gcnew Label();
-    subtitle->Text = "University Academic Records Management System";
-    subtitle->ForeColor = Color::FromArgb(210, 220, 235);
-    subtitle->AutoSize = true;
-    subtitle->Location = Point(27, 58);
-    banner->Controls->Add(name);
-    banner->Controls->Add(subtitle);
+    card = gcnew Card();
+    card->Size = Drawing::Size(940, 560);
+    card->Padding = Windows::Forms::Padding(0);
+    Controls->Add(card);
+    Resize += gcnew EventHandler(this, &LoginForm::onResize);
+    Shown += gcnew EventHandler(this, &LoginForm::onResize);
 
-    auto userLabel = gcnew Label();
-    userLabel->Text = "Username";
-    userLabel->AutoSize = true;
-    userLabel->Location = Point(40, 112);
+    // Left: indigo welcome panel (drawn in paintLoginHero)
+    auto hero = gcnew Panel();
+    hero->Dock = DockStyle::Left;
+    hero->Width = 450;
+    hero->Paint += gcnew PaintEventHandler(&paintLoginHero);
+
+    // Right: the sign-in form
+    auto form = gcnew Panel();
+    form->Dock = DockStyle::Fill;
+    form->BackColor = Color::White;
+    const int x = 52, w = 386;
+    form->Controls->Add(makeLabel("Sign in to UARMS", gcnew Drawing::Font("Segoe UI", 21, FontStyle::Bold), Ui::Ink, x - 3, 58));
+    form->Controls->Add(makeLabel("Access your dashboard and stay in control.", gcnew Drawing::Font("Segoe UI", 10.5f),
+                                  Ui::Muted, x, 104));
+
+    auto bold = gcnew Drawing::Font("Segoe UI Semibold", 10);
+    form->Controls->Add(makeLabel("Username", bold, Ui::Ink, x, 156));
     username = gcnew TextBox();
-    username->Location = Point(40, 134);
-    username->Width = 340;
+    username->Font = gcnew Drawing::Font("Segoe UI", 10.5f);
+    Panel^ userFrame = Widgets::inputFrame(username, w);
+    userFrame->Location = Point(x, 180);
+    form->Controls->Add(userFrame);
 
-    auto passwordLabel = gcnew Label();
-    passwordLabel->Text = "Password";
-    passwordLabel->AutoSize = true;
-    passwordLabel->Location = Point(40, 170);
+    form->Controls->Add(makeLabel("Password", bold, Ui::Ink, x, 238));
     password = gcnew TextBox();
-    password->Location = Point(40, 192);
-    password->Width = 340;
+    password->Font = gcnew Drawing::Font("Segoe UI", 10.5f);
     password->UseSystemPasswordChar = true;
+    Panel^ passwordFrame = Widgets::inputFrame(password, w);
+    passwordFrame->Location = Point(x, 262);
+    auto eye = gcnew Button();
+    eye->Text = L"\uE7B3"; // show / hide the password
+    eye->Font = Widgets::iconFont(11);
+    eye->ForeColor = Ui::Muted;
+    eye->FlatStyle = FlatStyle::Flat;
+    eye->FlatAppearance->BorderSize = 0;
+    eye->FlatAppearance->MouseOverBackColor = Color::White;
+    eye->FlatAppearance->MouseDownBackColor = Color::White;
+    eye->Dock = DockStyle::Right;
+    eye->Width = 30;
+    eye->TabStop = false;
+    eye->Cursor = Cursors::Hand;
+    eye->Click += gcnew EventHandler(this, &LoginForm::onTogglePassword);
+    passwordFrame->Controls->Add(eye);
+    form->Controls->Add(passwordFrame);
 
     message = gcnew Label();
     message->ForeColor = Ui::Maroon;
-    message->Location = Point(40, 226);
-    message->Size = Drawing::Size(340, 40);
+    message->Location = Point(x, 312);
+    message->Size = Drawing::Size(w, 40);
 
     auto login = gcnew Button();
-    login->Text = "Log in";
-    login->Location = Point(40, 272);
-    login->Size = Drawing::Size(340, 36);
-    login->BackColor = Ui::Navy;
-    login->ForeColor = Color::White;
-    login->FlatStyle = FlatStyle::Flat;
+    login->Text = "Sign In";
+    Widgets::stylePrimary(login);
+    login->AutoSize = false;
+    login->Font = gcnew Drawing::Font("Segoe UI Semibold", 11);
+    login->Location = Point(x, 356);
+    login->Size = Drawing::Size(w, 46);
+    login->Region = gcnew Drawing::Region(Widgets::rounded(RectangleF(0, 0, (float)w, 46), 8));
     login->Click += gcnew EventHandler(this, &LoginForm::onLogin);
     AcceptButton = login;
 
-    Controls->Add(banner);
-    Controls->Add(userLabel);
-    Controls->Add(username);
-    Controls->Add(passwordLabel);
-    Controls->Add(password);
-    Controls->Add(message);
-    Controls->Add(login);
+    auto help = gcnew Label();
+    help->Text = "Forgot your password? Ask the Registry to reset it.";
+    help->ForeColor = Ui::Navy;
+    help->TextAlign = ContentAlignment::MiddleCenter;
+    help->Location = Point(x, 414);
+    help->Size = Drawing::Size(w, 24);
+
+    form->Controls->Add(message);
+    form->Controls->Add(login);
+    form->Controls->Add(help);
+
+    card->Controls->Add(form);
+    card->Controls->Add(hero);
+    Widgets::setPlaceholder(username, "Enter your username");
+    Widgets::setPlaceholder(password, "Enter your password");
+}
+
+void LoginForm::onResize(Object^, EventArgs^)
+{
+    card->Location = Point(Math::Max(0, (ClientSize.Width - card->Width) / 2),
+                           Math::Max(0, (ClientSize.Height - card->Height) / 2));
+}
+
+void LoginForm::onTogglePassword(Object^, EventArgs^)
+{
+    password->UseSystemPasswordChar = !password->UseSystemPasswordChar;
+    password->Focus();
 }
 
 void LoginForm::onLogin(Object^, EventArgs^)
@@ -117,73 +231,116 @@ void LoginForm::onLogin(Object^, EventArgs^)
 // =============================================================================
 // MainForm
 // =============================================================================
-MainForm::MainForm(Person^ user)
+MainForm::MainForm(Person^ person) : user(person)
 {
     Text = "UARMS - " + user->getFullName() + " (" + EnumText::toText(user->getRole()) + ")";
     StartPosition = FormStartPosition::CenterScreen;
     Size = Drawing::Size(1280, 780);
-    MinimumSize = Drawing::Size(980, 600);
+    MinimumSize = Drawing::Size(1100, 680);
+    WindowState = FormWindowState::Maximized; // full screen, like the login window
     Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    BackColor = Ui::Light;
 
-    // Header: who is logged in, Change password, Log out
-    auto header = gcnew Panel();
-    header->Dock = DockStyle::Top;
-    header->Height = 56;
-    header->BackColor = Ui::Navy;
-    auto title = gcnew Label();
-    title->Text = "UARMS";
-    title->Font = gcnew Drawing::Font("Segoe UI Semibold", 16.0f);
-    title->ForeColor = Color::White;
-    title->AutoSize = true;
-    title->Location = Point(16, 12);
-    auto who = gcnew Label();
-    who->Text = user->getFullName() + "   |   " + EnumText::toText(user->getRole());
-    auto head = dynamic_cast<HeadOfDepartment^>(user);
-    if (head != nullptr && head->HeadedDepartment != nullptr)
-        who->Text += " (" + head->HeadedDepartment->Code + ")";
-    who->ForeColor = Color::FromArgb(210, 220, 235);
-    who->AutoSize = true;
-    who->Location = Point(120, 20);
-    auto buttons = gcnew FlowLayoutPanel();
-    buttons->Dock = DockStyle::Right;
-    buttons->Width = 300;
-    buttons->FlowDirection = FlowDirection::RightToLeft;
-    buttons->Padding = Windows::Forms::Padding(0, 12, 12, 0);
-    auto logout = gcnew Button();
-    logout->Text = "Log out";
-    logout->Size = Drawing::Size(100, 30);
-    logout->BackColor = Color::White;
-    logout->Click += gcnew EventHandler(this, &MainForm::onLogout);
-    auto change = gcnew Button();
-    change->Text = "Change password";
-    change->Size = Drawing::Size(140, 30);
-    change->BackColor = Color::White;
-    change->Click += gcnew EventHandler(this, &MainForm::onChangePassword);
-    buttons->Controls->Add(logout);
-    buttons->Controls->Add(change);
-    header->Controls->Add(buttons);
-    header->Controls->Add(title);
-    header->Controls->Add(who);
-
-    // Menu on the left, page on the right
+    // ---- Sidebar: logo and the role's menu (Figures 2a and 2b)
+    auto sidebar = gcnew Panel();
+    sidebar->Dock = DockStyle::Left;
+    sidebar->Width = 250;
+    sidebar->BackColor = Ui::Navy;
+    auto logo = gcnew Panel();
+    logo->Dock = DockStyle::Top;
+    logo->Height = 92;
+    logo->Paint += gcnew PaintEventHandler(&paintSidebarLogo);
+    // The menu scrolls with the mouse wheel when it is taller than the window. It is made wider than
+    // its holder by a scroll bar's width, so the scroll bar itself is cut off and stays out of sight.
+    auto menuHolder = gcnew Panel();
+    menuHolder->Size = Drawing::Size(250, 600);
     menu = gcnew FlowLayoutPanel();
-    menu->Dock = DockStyle::Left;
-    menu->Width = 210;
     menu->FlowDirection = FlowDirection::TopDown;
     menu->WrapContents = false;
     menu->AutoScroll = true;
-    menu->BackColor = Ui::Light;
-    menu->Padding = Windows::Forms::Padding(8, 10, 8, 10);
+    menu->Padding = Windows::Forms::Padding(14, 0, 10, 14);
+    menu->Bounds = Rectangle(0, 0, 250 + SystemInformation::VerticalScrollBarWidth, 600);
+    menu->Anchor = AnchorStyles::Top | AnchorStyles::Bottom | AnchorStyles::Left | AnchorStyles::Right;
+    menuHolder->Controls->Add(menu);
+    menuHolder->Dock = DockStyle::Fill;
+    sidebar->Controls->Add(menuHolder);
+    sidebar->Controls->Add(logo);
+
+    // ---- Top bar: search (Registry) or today's date, and who is logged in
+    auto top = gcnew Panel();
+    top->Dock = DockStyle::Top;
+    top->Height = 74;
+    top->BackColor = Color::White;
+    top->Paint += gcnew PaintEventHandler(&paintBottomLine);
+    if (user->getRole() == Role::Admin)
+    {
+        searchBox = gcnew TextBox();
+        searchBox->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+        searchBox->KeyDown += gcnew KeyEventHandler(this, &MainForm::onSearch);
+        Panel^ frame = Widgets::inputFrame(searchBox, 440);
+        auto glass = gcnew Label();
+        glass->Text = L"\uE721";
+        glass->Font = Widgets::iconFont(11);
+        glass->ForeColor = Ui::Muted;
+        glass->Dock = DockStyle::Left;
+        glass->Width = 28;
+        frame->Controls->Add(glass);
+        frame->Location = Point(30, 16);
+        top->Controls->Add(frame);
+        Widgets::setPlaceholder(searchBox, "Search students by name or index number...");
+    }
+    else
+        top->Controls->Add(makeLabel(DateTime::Today.ToString("dddd, d MMMM yyyy"),
+                                     gcnew Drawing::Font("Segoe UI", 10.5f), Ui::Muted, 32, 26));
+
+    auto who = gcnew FlowLayoutPanel();
+    who->Dock = DockStyle::Right;
+    who->AutoSize = true;
+    who->WrapContents = false;
+    who->Padding = Windows::Forms::Padding(0, 15, 22, 0);
+    who->Cursor = Cursors::Hand;
+    auto avatar = gcnew Avatar(user->getFullName(), 44);
+    avatar->Margin = Windows::Forms::Padding(0, 0, 10, 0);
+    auto names = gcnew Panel();
+    names->Size = Drawing::Size(190, 44);
+    String^ role = EnumText::toText(user->getRole());
+    auto head = dynamic_cast<HeadOfDepartment^>(user);
+    if (head != nullptr && head->HeadedDepartment != nullptr)
+        role += " (" + head->HeadedDepartment->Code + ")";
+    names->Controls->Add(makeLabel(user->getFullName(), gcnew Drawing::Font("Segoe UI Semibold", 10.5f), Ui::Ink, 0, 1));
+    names->Controls->Add(makeLabel(role, gcnew Drawing::Font("Segoe UI", 9.0f), Ui::Muted, 1, 23));
+    auto chevron = gcnew Label();
+    chevron->Text = L"\uE70D";
+    chevron->Font = Widgets::iconFont(10);
+    chevron->ForeColor = Ui::Ink;
+    chevron->Size = Drawing::Size(24, 44);
+    chevron->TextAlign = ContentAlignment::MiddleCenter;
+    who->Controls->Add(avatar);
+    who->Controls->Add(names);
+    who->Controls->Add(chevron);
+    top->Controls->Add(who);
+
+    // Menu under the name: profile, change password, log out
+    userMenu = gcnew Windows::Forms::ContextMenuStrip();
+    userMenu->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    userMenu->Items->Add("My profile", nullptr, gcnew EventHandler(this, &MainForm::onProfile));
+    userMenu->Items->Add("Change password", nullptr, gcnew EventHandler(this, &MainForm::onChangePassword));
+    userMenu->Items->Add(gcnew ToolStripSeparator());
+    userMenu->Items->Add("Log out", nullptr, gcnew EventHandler(this, &MainForm::onLogout));
+    for each (Control^ c in gcnew array<Control^>{who, avatar, names, chevron})
+        c->Click += gcnew EventHandler(this, &MainForm::onUserClick);
+    for each (Control^ c in names->Controls)
+        c->Click += gcnew EventHandler(this, &MainForm::onUserClick);
 
     content = gcnew Panel();
     content->Dock = DockStyle::Fill;
-    content->BackColor = Color::White;
+    content->BackColor = Ui::Light;
 
     Controls->Add(content);
-    Controls->Add(menu);
-    Controls->Add(header);
+    Controls->Add(top);
+    Controls->Add(sidebar);
 
-    // The menu depends on the role (Figures 2a and 2b). "-" starts a heading.
+    // "-" starts a heading
     for each (String^ entry in menuFor(user))
     {
         if (entry->StartsWith("-"))
@@ -191,32 +348,56 @@ MainForm::MainForm(Person^ user)
         else
             addMenu(entry);
     }
-    show(user->getRole() == Role::Student ? "My courses"
-         : user->getRole() == Role::Admin ? "Students"
-                                          : "My classes");
+    show("Dashboard");
 }
 
 array<String^>^ MainForm::menuFor(Person^ user)
 {
     Role role = user->getRole();
     if (role == Role::Student)
-        return gcnew array<String^>{"My profile", "-Studies", "My courses", "My transcript", "My fees"};
+        return gcnew array<String^>{"Dashboard", "My profile", "-Studies", "My courses", "My transcript", "My fees"};
     if (role == Role::HeadOfDepartment)
-        return gcnew array<String^>{"My profile", "-Teaching", "My classes", "Course requests", "Approvals"};
+        return gcnew array<String^>{"Dashboard", "My profile", "-Teaching", "My classes", "Course requests",
+                                    "Approvals"};
     if (role == Role::Lecturer)
-        return gcnew array<String^>{"My profile", "-Teaching", "My classes", "Course requests"};
-    return gcnew array<String^>{"My profile", "-People", "Students", "Faculty", "Admin staff", "User accounts",
-                                "-Catalogue", "Departments", "Programmes", "Courses", "Semesters", "Course offerings",
-                                "-Records", "Enrollments", "Fee items", "Payments", "Reports", "Audit log"};
+        return gcnew array<String^>{"Dashboard", "My profile", "-Teaching", "My classes", "Course requests"};
+    return gcnew array<String^>{"Dashboard", "My profile", "-People", "Students", "Register student", "Faculty",
+                                "Admin staff", "User accounts", "-Catalogue", "Departments", "Programmes", "Courses",
+                                "Semesters", "Course offerings", "-Records", "Enrollments", "Fee items", "Payments",
+                                "Reports", "Audit log"};
+}
+
+String^ MainForm::subtitleFor(String^ page)
+{
+    if (page == "Students") return "Manage student records across all programmes. Double-click a student to edit.";
+    if (page == "Faculty") return "Lecturers, their departments, ranks and qualifications.";
+    if (page == "Admin staff") return "Registry and administration staff.";
+    if (page == "User accounts") return "Logins for students, lecturers and staff.";
+    if (page == "Departments") return "Academic departments and their heads.";
+    if (page == "Programmes") return "Degree programmes and their curricula.";
+    if (page == "Courses") return "The course catalogue, credits and prerequisites.";
+    if (page == "Semesters") return "The academic calendar and registration windows.";
+    if (page == "Course offerings") return "Courses taught each semester, with lecturers and seats.";
+    if (page == "Enrollments") return "Course requests, approvals and registrations (Figure 7).";
+    if (page == "Fee items") return "What each programme is billed per semester.";
+    if (page == "Payments") return "Fee payments recorded by the Registry.";
+    if (page == "Audit log") return "Who changed what, and when.";
+    if (page == "My courses") return "Your course requests and registrations.";
+    if (page == "My transcript") return "Your grades, semester GPA and CGPA.";
+    if (page == "My fees") return "What you have been billed and have paid each semester.";
+    if (page == "My classes") return "The courses you teach. Open one to see the class list and enter grades.";
+    if (page == "Course requests") return "Request courses for students and follow their status.";
+    if (page == "Approvals") return "Requests waiting for your decision as head of department.";
+    return "";
 }
 
 void MainForm::addMenuHeading(String^ text)
 {
     auto l = gcnew Label();
     l->Text = text->ToUpperInvariant();
-    l->ForeColor = Color::Gray;
+    l->ForeColor = Color::FromArgb(150, 156, 215);
     l->Font = gcnew Drawing::Font("Segoe UI Semibold", 8.5f);
-    l->Margin = Windows::Forms::Padding(6, 14, 0, 2);
+    l->Margin = Windows::Forms::Padding(14, 12, 0, 4);
     l->AutoSize = true;
     menu->Controls->Add(l);
 }
@@ -224,22 +405,79 @@ void MainForm::addMenuHeading(String^ text)
 void MainForm::addMenu(String^ text)
 {
     auto b = gcnew Button();
-    b->Text = text;
+    b->Text = text; // also read by screen readers; the button is drawn in onMenuPaint
     b->Tag = text;
-    b->Width = 188;
-    b->Height = 34;
-    b->TextAlign = ContentAlignment::MiddleLeft;
+    b->Size = Drawing::Size(220, 40);
     b->FlatStyle = FlatStyle::Flat;
     b->FlatAppearance->BorderSize = 0;
-    b->BackColor = Ui::Light;
-    b->Margin = Windows::Forms::Padding(0, 1, 0, 1);
+    b->BackColor = Ui::Navy;
+    b->ForeColor = Color::White;
+    b->Cursor = Cursors::Hand;
+    b->Margin = Windows::Forms::Padding(0, 2, 0, 2);
     b->Click += gcnew EventHandler(this, &MainForm::onMenuClick);
+    b->Paint += gcnew PaintEventHandler(this, &MainForm::onMenuPaint);
+    b->MouseEnter += gcnew EventHandler(this, &MainForm::onMenuHover);
+    b->MouseLeave += gcnew EventHandler(this, &MainForm::onMenuHover);
     menu->Controls->Add(b);
+}
+
+void MainForm::onMenuPaint(Object^ sender, PaintEventArgs^ e)
+{
+    auto b = safe_cast<Button^>(sender);
+    String^ page = safe_cast<String^>(b->Tag);
+    bool active = page->Equals(currentPage);
+    bool hover = b->ClientRectangle.Contains(b->PointToClient(Control::MousePosition));
+    Graphics^ g = e->Graphics;
+    g->SmoothingMode = SmoothingMode::AntiAlias;
+    g->Clear(Ui::Navy);
+    if (active || hover)
+        g->FillPath(gcnew SolidBrush(active ? Color::FromArgb(72, 80, 180) : Color::FromArgb(55, 63, 160)),
+                    Widgets::rounded(RectangleF(0, 0, b->Width - 1.0f, b->Height - 1.0f), 9));
+    if (active)
+        g->FillPath(gcnew SolidBrush(Ui::Gold), Widgets::rounded(RectangleF(0, 9, 4, b->Height - 18.0f), 2));
+    Color fore = active ? Color::White : Color::FromArgb(214, 218, 246);
+    TextRenderer::DrawText(g, Widgets::iconFor(page), Widgets::iconFont(12), Rectangle(14, 0, 26, b->Height), fore,
+                           TextFormatFlags::VerticalCenter | TextFormatFlags::HorizontalCenter);
+    TextRenderer::DrawText(g, b->Text, gcnew Drawing::Font(active ? "Segoe UI Semibold" : "Segoe UI", 10.5f),
+                           Rectangle(50, 0, b->Width - 54, b->Height), fore,
+                           TextFormatFlags::VerticalCenter | TextFormatFlags::Left | TextFormatFlags::EndEllipsis);
+}
+
+void MainForm::onMenuHover(Object^ sender, EventArgs^)
+{
+    safe_cast<Control^>(sender)->Invalidate();
 }
 
 void MainForm::onMenuClick(Object^ sender, EventArgs^)
 {
     show(safe_cast<String^>(safe_cast<Button^>(sender)->Tag));
+}
+
+void MainForm::onUserClick(Object^ sender, EventArgs^)
+{
+    auto c = safe_cast<Control^>(sender);
+    userMenu->Show(c, Point(0, c->Height));
+}
+
+void MainForm::onProfile(Object^, EventArgs^)
+{
+    show("My profile");
+}
+
+void MainForm::onSearch(Object^, KeyEventArgs^ e)
+{
+    if (e->KeyCode != Keys::Enter)
+        return;
+    e->SuppressKeyPress = true;
+    show("Students");
+    auto page = content->Controls->Count > 0 ? dynamic_cast<StudentsPage^>(content->Controls[0]) : nullptr;
+    if (page != nullptr)
+        page->searchFor(searchBox->Text->Trim());
+}
+
+void MainForm::showPage(String^ page)
+{
+    show(page);
 }
 
 void MainForm::show(String^ page)
@@ -254,17 +492,13 @@ void MainForm::show(String^ page)
         content->Controls->Add(control);
         auto grid = dynamic_cast<GridPage^>(control);
         if (grid != nullptr)
-            grid->safeReload();
-
-        for each (Control^ c in menu->Controls)
         {
-            auto b = dynamic_cast<Button^>(c);
-            if (b == nullptr)
-                continue;
-            bool active = page->Equals(b->Tag);
-            b->BackColor = active ? Ui::Navy : Ui::Light;
-            b->ForeColor = active ? Color::White : Color::Black;
+            grid->setSubtitle(subtitleFor(page));
+            grid->safeReload();
         }
+        currentPage = page;
+        for each (Control^ c in menu->Controls)
+            c->Invalidate();
     }
     catch (Exception^ e)
     {
@@ -279,6 +513,8 @@ void MainForm::show(String^ page)
 Control^ MainForm::createPage(String^ page)
 {
     Person^ me = AuthService::getInstance()->currentPerson();
+    if (page == "Dashboard")
+        return gcnew DashboardPage(me);
     if (page == "My profile")
         return gcnew ProfilePage(me);
     if (page == "My courses")
@@ -295,6 +531,8 @@ Control^ MainForm::createPage(String^ page)
         return gcnew EnrollmentsPage(EnrollmentView::Approvals);
     if (page == "Students")
         return gcnew StudentsPage();
+    if (page == "Register student")
+        return gcnew StudentRegistrationPage();
     if (page == "Faculty")
         return gcnew FacultyPage();
     if (page == "Admin staff")
@@ -361,39 +599,78 @@ void MainForm::onLogout(Object^, EventArgs^)
 ProfilePage::ProfilePage(Person^ person)
 {
     Dock = DockStyle::Fill;
-    BackColor = Color::White;
-    Padding = Windows::Forms::Padding(16, 12, 16, 12);
+    BackColor = Ui::Light;
+    Padding = Windows::Forms::Padding(28, 18, 28, 18);
+    AutoScroll = true;
 
-    auto heading = gcnew Label();
-    heading->Text = "My profile";
-    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 15.0f);
-    heading->ForeColor = Ui::Navy;
-    heading->Dock = DockStyle::Top;
-    heading->Height = 40;
+    auto header = gcnew Panel();
+    header->Dock = DockStyle::Top;
+    header->Height = 82;
+    header->Controls->Add(makeLabel("My profile", gcnew Drawing::Font("Segoe UI", 20, FontStyle::Bold), Ui::Ink, 0, 0));
+    header->Controls->Add(makeLabel("Your personal and academic details. To correct any of them, contact the Registry.",
+                                    gcnew Drawing::Font("Segoe UI", 10), Ui::Muted, 3, 46));
 
-    // displayProfile is virtual: Student, Faculty, HeadOfDepartment and AdminStaff
-    // each add their own lines after the shared Person part.
+    // Identity card: initials, name and role
+    auto identity = gcnew Card();
+    identity->Dock = DockStyle::Top;
+    identity->Height = 140;
+    auto avatar = gcnew Avatar(person->getFullName(), 92);
+    avatar->Location = Point(24, 24);
+    identity->Controls->Add(avatar);
+    identity->Controls->Add(makeLabel(person->getFullName(), gcnew Drawing::Font("Segoe UI", 20, FontStyle::Bold),
+                                      Ui::Ink, 132, 30));
+    auto pill = gcnew Label();
+    pill->Text = EnumText::toText(person->getRole());
+    pill->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.5f);
+    pill->ForeColor = Ui::Navy;
+    pill->BackColor = Ui::Tint;
+    pill->AutoSize = true;
+    pill->Padding = Windows::Forms::Padding(10, 4, 10, 4);
+    pill->Location = Point(136, 80);
+    identity->Controls->Add(pill);
+
+    // Details card: the lines from the virtual displayProfile (Student, Faculty,
+    // HeadOfDepartment and AdminStaff each add their own after the Person part).
     auto text = gcnew System::Text::StringBuilder();
     person->displayProfile(text);
+    auto details = gcnew Card();
+    details->Dock = DockStyle::Top;
+    details->Padding = Windows::Forms::Padding(24, 18, 24, 18);
+    auto table = gcnew TableLayoutPanel();
+    table->Dock = DockStyle::Top;
+    table->AutoSize = true;
+    table->ColumnCount = 2;
+    table->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Absolute, 220));
+    table->ColumnStyles->Add(gcnew ColumnStyle(SizeType::Percent, 100));
+    table->BackColor = Color::White;
+    auto labelFont = gcnew Drawing::Font("Segoe UI", 10);
+    auto valueFont = gcnew Drawing::Font("Segoe UI Semibold", 10);
+    for each (String^ line in text->ToString()->Split(gcnew array<wchar_t>{'\n'}))
+    {
+        String^ l = line->TrimEnd();
+        if (l->Length <= 24)
+            continue;
+        String^ label = l->Substring(0, 24)->Trim();
+        if (label == "Name" || label == "Role")
+            continue; // already on the identity card
+        int row = table->RowCount++;
+        table->RowStyles->Add(gcnew RowStyle(SizeType::Absolute, 34));
+        Label^ a = makeLabel(label, labelFont, Ui::Muted, 0, 0);
+        Label^ b = makeLabel(l->Substring(24)->Trim(), valueFont, Ui::Ink, 0, 0);
+        a->Anchor = AnchorStyles::Left;
+        b->Anchor = AnchorStyles::Left;
+        table->Controls->Add(a, 0, row);
+        table->Controls->Add(b, 1, row);
+    }
+    details->Controls->Add(table);
+    details->Height = table->RowCount * 34 + details->Padding.Vertical + 6;
 
-    auto box = gcnew TextBox();
-    box->Multiline = true;
-    box->ReadOnly = true;
-    box->BorderStyle = Windows::Forms::BorderStyle::None;
-    box->BackColor = Color::White;
-    box->Font = gcnew Drawing::Font("Consolas", 10.5f);
-    box->ScrollBars = ScrollBars::Vertical;
-    box->Dock = DockStyle::Fill;
-    box->Text = text->ToString()->Replace("\r\n", "\n")->Replace("\n", "\r\n");
-
-    auto note = gcnew Label();
-    note->Text = "To correct any of these details, contact the Registry.";
-    note->ForeColor = Color::DimGray;
-    note->Dock = DockStyle::Bottom;
-    note->Height = 26;
-
-    Controls->Add(box);
-    Controls->Add(note);
-    Controls->Add(heading);
+    auto gap = gcnew Panel();
+    gap->Dock = DockStyle::Top;
+    gap->Height = 16;
+    Controls->Add(details);
+    Controls->Add(gap);
+    Controls->Add(identity);
+    Controls->Add(header);
 }
 } // namespace UARMS

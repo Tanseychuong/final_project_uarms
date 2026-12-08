@@ -1,5 +1,6 @@
 // Pages for students and lecturers, and the shared enrollment and class list pages.
 #include "ui/Forms.h"
+#include "ui/Widgets.h"
 #include "core/Exceptions.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
@@ -55,7 +56,7 @@ EnrollmentsPage::EnrollmentsPage(EnrollmentView v)
     switch (view)
     {
     case EnrollmentView::Lecturer:
-        addAction("Request a course for a student...", gcnew Action(this, &EnrollmentsPage::request));
+        addPrimaryAction("+  Request a course", gcnew Action(this, &EnrollmentsPage::request));
         addAction("Withdraw request", gcnew Action(this, &EnrollmentsPage::withdraw));
         break;
     case EnrollmentView::Approvals:
@@ -65,7 +66,7 @@ EnrollmentsPage::EnrollmentsPage(EnrollmentView v)
         break;
     default:
     {
-        addAction("New request...", gcnew Action(this, &EnrollmentsPage::request));
+        addPrimaryAction("+  New request", gcnew Action(this, &EnrollmentsPage::request));
         addAction("Approve", gcnew Action(this, &EnrollmentsPage::approve));
         addAction("Reject...", gcnew Action(this, &EnrollmentsPage::reject));
         addAction("Withdraw", gcnew Action(this, &EnrollmentsPage::withdraw));
@@ -230,7 +231,7 @@ void EnrollmentsPage::drop()
 // =============================================================================
 MyCoursesPage::MyCoursesPage(Student^ s) : GridPage("My courses"), student(s)
 {
-    addAction("Register for approved course", gcnew Action(this, &MyCoursesPage::registerCourse));
+    addPrimaryAction("Register for approved course", gcnew Action(this, &MyCoursesPage::registerCourse));
     addAction("Drop course", gcnew Action(this, &MyCoursesPage::dropCourse));
     semesterFilter = addFilter("Semester:", semesterChoices("All semesters"), 180);
     auto note = gcnew Label();
@@ -282,9 +283,9 @@ void MyCoursesPage::dropCourse()
 // =============================================================================
 // TranscriptPage (UC06)
 // =============================================================================
-TranscriptPage::TranscriptPage(Student^ s) : GridPage("Transcript - " + s->getFullName()), student(s)
+TranscriptPage::TranscriptPage(Student^ s) : GridPage("My transcript"), student(s)
 {
-    addAction("Open printable transcript...", gcnew Action(this, &TranscriptPage::openReport));
+    addPrimaryAction("Open printable transcript", gcnew Action(this, &TranscriptPage::openReport));
 }
 
 void TranscriptPage::reload()

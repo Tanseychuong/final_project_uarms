@@ -82,9 +82,12 @@ The build copies `MySql.Data.dll`, its dependencies and `uarms.exe.config` (bind
 ```bash
 bin/Debug/uarms.exe --selftest                          # logs in as each role and opens every page
 bin/Debug/uarms.exe --selftest uarms_copy --workflow    # also runs the Figure 7 life cycle; CHANGES data, so use a scratch copy
+bin/Debug/uarms.exe --selftest --screenshots shots      # saves the login window and every page of each role as PNGs
 ```
 
 It prints PASS/FAIL per check and exits with 0 when everything passed. `--workflow` refuses to run on the database called `uarms`.
+
+**Look and feel.** The screens follow the EduTrack admin dashboard design: an indigo sidebar with a gold accent, a white top bar with the user's initials, a soft grey page with white rounded cards, coloured status and grade pills, and a role-based Dashboard (key figures, bar charts, upcoming semester dates, recent activity). Everything is drawn with plain WinForms and GDI+ (`ui/Widgets.*`), with no extra UI or chart library.
 
 ## 4. Project layout
 
@@ -110,7 +113,8 @@ It prints PASS/FAIL per check and exits with 0 when everything passed. `--workfl
     ├── data/                 DatabaseManager (singleton), IRepository<T>, one repository per entity, AuditRepository
     ├── services/             AuthService (login, can/demand), GpaCalculator
     ├── reports/              ReportGenerator (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument
-    └── ui/                   Ui helpers, FieldDialog, GridPage, ReportViewer, LoginForm, MainForm and the pages
+    └── ui/                   Ui helpers, FieldDialog, GridPage, ReportViewer, LoginForm, MainForm, DashboardPage
+                              and the pages; Widgets (cards, pills, bar chart, avatars) for the visual design
 ```
 
 ## 5. Architecture in one minute (Figure 6)

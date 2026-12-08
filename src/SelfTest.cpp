@@ -2,6 +2,7 @@
 #include "core/Exceptions.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
+#include "reports/Reports.h"
 #include "services/AuthService.h"
 #include "ui/Forms.h"
 
@@ -75,6 +76,12 @@ int SelfTest::run(String^ connectionString, array<String^>^ args)
     Console::WriteLine("Database: " + builder->Database);
 
     failures = 0;
+    int shots = Array::IndexOf(args, "--screenshots");
+    if (shots >= 0 && shots + 1 < args->Length)
+    {
+        screenshots(args[shots + 1]);
+        return 0;
+    }
     pages();
     if (doWorkflow)
         workflow();
@@ -125,6 +132,58 @@ int SelfTest::pages()
     return failures;
 }
 
+namespace
+{
+void save(Form^ form, String^ path)
+{
+    auto bmp = gcnew Drawing::Bitmap(form->Width, form->Height);
+    form->DrawToBitmap(bmp, Drawing::Rectangle(0, 0, form->Width, form->Height));
+    bmp->Save(path, Drawing::Imaging::ImageFormat::Png);
+    Console::WriteLine("saved " + path);
+}
+
+void offScreen(Form^ form)
+{
+    form->WindowState = FormWindowState::Normal;
+    form->StartPosition = FormStartPosition::Manual;
+    form->ShowInTaskbar = false;
+    form->Location = Drawing::Point(-6000, -6000);
+    form->Size = Drawing::Size(1600, 900);
+}
+} // namespace
+
+void SelfTest::screenshots(String^ folder)
+{
+    IO::Directory::CreateDirectory(folder);
+    auto login = gcnew LoginForm();
+    offScreen(login);
+    login->Show();
+    Application::DoEvents();
+    save(login, IO::Path::Combine(folder, "00_login.png"));
+    login->Close();
+
+    array<String^>^ logins = {"admin", "admin123", "kmensah", "faculty123", "aowusu", "student123"};
+    for (int i = 0; i < logins->Length; i += 2)
+    {
+        Person^ who = as(logins[i], logins[i + 1]);
+        auto main = gcnew MainForm(who);
+        offScreen(main);
+        main->Show();
+        int n = 0;
+        for each (String^ page in MainForm::menuFor(who))
+        {
+            if (page->StartsWith("-"))
+                continue;
+            main->showPage(page);
+            Application::DoEvents();
+            String^ name = String::Format("{0}_{1:00}_{2}.png", logins[i], ++n, page->Replace(" ", "_"));
+            save(main, IO::Path::Combine(folder, name));
+        }
+        main->Close();
+        AuthService::getInstance()->logout();
+    }
+}
+
 int SelfTest::workflow()
 {
     Console::WriteLine("== Course request life cycle (Figure 7) and access rules");
@@ -138,6 +197,19 @@ int SelfTest::workflow()
     STEP("student registers own Approved MATH221 (#50)", 1, enrollment(50)->register_());
     STEP("student cannot register another student's request (#52)", 0, enrollment(52)->register_());
     STEP("student drops MATH221 (#50)", 1, enrollment(50)->drop());
+    String^ pdf = IO::Path::Combine(IO::Path::GetTempPath(), "uarms_selftest_transcript.pdf");
+    STEP("student saves own transcript as PDF", 1, {
+        auto own = gcnew TranscriptReport(safe_cast<Student^>(p));
+        own->generate();
+        own->exportToFile(pdf);
+        if (!own->exportFilter()->StartsWith("Transcript PDF"))
+            throw gcnew Exception("PDF is not the first export choice");
+    });
+    STEP("student cannot save another student's transcript as PDF", 0, {
+        auto other = gcnew TranscriptReport(students->getByIndexNumber("2025-0002"));
+        other->exportToFile(pdf);
+    });
+    IO::File::Delete(pdf);
     STEP("a Dropped course cannot be registered again (#50)", 0, enrollment(50)->register_());
 
     // ---- lecturer
