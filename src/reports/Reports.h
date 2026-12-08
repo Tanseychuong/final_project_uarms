@@ -68,7 +68,7 @@ public ref class TranscriptReport : public ReportGenerator
   public:
     TranscriptReport(Student^ student);
     virtual void generate() override;
-    /// Adds .pdf (Registry only): an official, printable transcript.
+    /// Adds .pdf: the Registry for any student, a student for their own transcript.
     virtual void exportToFile(System::String^ path) override;
     virtual System::String^ suggestedFileName() override;
     virtual System::String^ exportFilter() override;

@@ -212,8 +212,9 @@ String^ TranscriptReport::suggestedFileName()
 
 String^ TranscriptReport::exportFilter()
 {
-    if (AuthService::getInstance()->can(Permission::GenerateTranscript, student))
-        return "Official transcript PDF (*.pdf)|*.pdf|" + ReportGenerator::exportFilter();
+    auto auth = AuthService::getInstance();
+    if (auth->can(Permission::GenerateTranscript, student) || auth->can(Permission::ViewGrades, student))
+        return "Transcript PDF (*.pdf)|*.pdf|" + ReportGenerator::exportFilter();
     return ReportGenerator::exportFilter();
 }
 
@@ -277,7 +278,10 @@ void TranscriptReport::exportToFile(String^ path)
         ReportGenerator::exportToFile(path);
         return;
     }
-    AuthService::getInstance()->demand(Permission::GenerateTranscript, student); // official copies: Registry only
+    // The Registry may export any student's transcript; a student may export their own.
+    auto auth = AuthService::getInstance();
+    if (!auth->can(Permission::ViewGrades, student))
+        auth->demand(Permission::GenerateTranscript, student);
     writePdf(path);
     (gcnew AuditRepository())->log("EXPORT", "students", student->PersonId, nullptr,
                                    "PDF transcript " + student->StudentId);

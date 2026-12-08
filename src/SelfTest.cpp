@@ -2,6 +2,7 @@
 #include "core/Exceptions.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
+#include "reports/Reports.h"
 #include "services/AuthService.h"
 #include "ui/Forms.h"
 
@@ -138,6 +139,19 @@ int SelfTest::workflow()
     STEP("student registers own Approved MATH221 (#50)", 1, enrollment(50)->register_());
     STEP("student cannot register another student's request (#52)", 0, enrollment(52)->register_());
     STEP("student drops MATH221 (#50)", 1, enrollment(50)->drop());
+    String^ pdf = IO::Path::Combine(IO::Path::GetTempPath(), "uarms_selftest_transcript.pdf");
+    STEP("student saves own transcript as PDF", 1, {
+        auto own = gcnew TranscriptReport(safe_cast<Student^>(p));
+        own->generate();
+        own->exportToFile(pdf);
+        if (!own->exportFilter()->StartsWith("Transcript PDF"))
+            throw gcnew Exception("PDF is not the first export choice");
+    });
+    STEP("student cannot save another student's transcript as PDF", 0, {
+        auto other = gcnew TranscriptReport(students->getByIndexNumber("2025-0002"));
+        other->exportToFile(pdf);
+    });
+    IO::File::Delete(pdf);
     STEP("a Dropped course cannot be registered again (#50)", 0, enrollment(50)->register_());
 
     // ---- lecturer
