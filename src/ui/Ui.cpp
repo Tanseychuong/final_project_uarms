@@ -87,11 +87,11 @@ FieldDialog::FieldDialog(String^ title)
     buttons->FlowDirection = FlowDirection::RightToLeft;
     buttons->Height = 48;
     buttons->Padding = Windows::Forms::Padding(8);
-    auto cancel = gcnew Button();
+    cancel = gcnew Button();
     cancel->Text = "Cancel";
     cancel->DialogResult = Windows::Forms::DialogResult::Cancel;
     cancel->Size = Drawing::Size(96, 30);
-    auto ok = gcnew Button();
+    ok = gcnew Button();
     ok->Text = "OK";
     ok->DialogResult = Windows::Forms::DialogResult::OK;
     ok->Size = Drawing::Size(96, 30);
@@ -106,6 +106,24 @@ FieldDialog::FieldDialog(String^ title)
     body->AutoScroll = true;
     Controls->Add(body);
     Controls->Add(buttons);
+}
+
+void FieldDialog::embed(String^ okText, EventHandler^ onOk, String^ cancelText, EventHandler^ onCancel)
+{
+    TopLevel = false;
+    FormBorderStyle = Windows::Forms::FormBorderStyle::None;
+    AcceptButton = nullptr;
+    CancelButton = nullptr;
+    ok->DialogResult = Windows::Forms::DialogResult::None;
+    ok->Text = okText;
+    ok->Width = 150;
+    ok->BackColor = Ui::Navy;
+    ok->ForeColor = Color::White;
+    ok->FlatStyle = FlatStyle::Flat;
+    ok->Click += onOk;
+    cancel->DialogResult = Windows::Forms::DialogResult::None;
+    cancel->Text = cancelText;
+    cancel->Click += onCancel;
 }
 
 void FieldDialog::addTab(String^ title)

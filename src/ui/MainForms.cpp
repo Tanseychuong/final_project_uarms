@@ -17,12 +17,21 @@ namespace UARMS
 LoginForm::LoginForm()
 {
     Text = "UARMS - Log in";
-    FormBorderStyle = Windows::Forms::FormBorderStyle::FixedDialog;
-    MaximizeBox = false;
+    // Full screen, with the log-in card (420 x 330) kept in the middle.
     StartPosition = FormStartPosition::CenterScreen;
-    ClientSize = Drawing::Size(420, 330);
+    Size = Drawing::Size(1280, 780);
+    MinimumSize = Drawing::Size(520, 440);
+    WindowState = FormWindowState::Maximized;
     Font = gcnew Drawing::Font("Segoe UI", 10.0f);
-    BackColor = Color::White;
+    BackColor = Ui::Light;
+
+    card = gcnew Panel();
+    card->Size = Drawing::Size(420, 330);
+    card->BackColor = Color::White;
+    card->BorderStyle = BorderStyle::FixedSingle;
+    Controls->Add(card);
+    Resize += gcnew EventHandler(this, &LoginForm::onResize);
+    Shown += gcnew EventHandler(this, &LoginForm::onResize);
 
     auto banner = gcnew Panel();
     banner->Dock = DockStyle::Top;
@@ -74,13 +83,19 @@ LoginForm::LoginForm()
     login->Click += gcnew EventHandler(this, &LoginForm::onLogin);
     AcceptButton = login;
 
-    Controls->Add(banner);
-    Controls->Add(userLabel);
-    Controls->Add(username);
-    Controls->Add(passwordLabel);
-    Controls->Add(password);
-    Controls->Add(message);
-    Controls->Add(login);
+    card->Controls->Add(banner);
+    card->Controls->Add(userLabel);
+    card->Controls->Add(username);
+    card->Controls->Add(passwordLabel);
+    card->Controls->Add(password);
+    card->Controls->Add(message);
+    card->Controls->Add(login);
+}
+
+void LoginForm::onResize(Object^, EventArgs^)
+{
+    card->Location = Point(Math::Max(0, (ClientSize.Width - card->Width) / 2),
+                           Math::Max(0, (ClientSize.Height - card->Height) / 2));
 }
 
 void LoginForm::onLogin(Object^, EventArgs^)
@@ -123,6 +138,7 @@ MainForm::MainForm(Person^ user)
     StartPosition = FormStartPosition::CenterScreen;
     Size = Drawing::Size(1280, 780);
     MinimumSize = Drawing::Size(980, 600);
+    WindowState = FormWindowState::Maximized; // full screen, like the login window
     Font = gcnew Drawing::Font("Segoe UI", 9.5f);
 
     // Header: who is logged in, Change password, Log out
@@ -205,7 +221,7 @@ array<String^>^ MainForm::menuFor(Person^ user)
         return gcnew array<String^>{"My profile", "-Teaching", "My classes", "Course requests", "Approvals"};
     if (role == Role::Lecturer)
         return gcnew array<String^>{"My profile", "-Teaching", "My classes", "Course requests"};
-    return gcnew array<String^>{"My profile", "-People", "Students", "Faculty", "Admin staff", "User accounts",
+    return gcnew array<String^>{"My profile", "-People", "Students", "Register student", "Faculty", "Admin staff", "User accounts",
                                 "-Catalogue", "Departments", "Programmes", "Courses", "Semesters", "Course offerings",
                                 "-Records", "Enrollments", "Fee items", "Payments", "Reports", "Audit log"};
 }
@@ -295,6 +311,8 @@ Control^ MainForm::createPage(String^ page)
         return gcnew EnrollmentsPage(EnrollmentView::Approvals);
     if (page == "Students")
         return gcnew StudentsPage();
+    if (page == "Register student")
+        return gcnew StudentRegistrationPage();
     if (page == "Faculty")
         return gcnew FacultyPage();
     if (page == "Admin staff")

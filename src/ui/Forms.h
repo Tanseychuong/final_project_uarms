@@ -24,6 +24,9 @@ public ref class LoginForm : public System::Windows::Forms::Form
 
   private:
     void onLogin(System::Object^ sender, System::EventArgs^ e);
+    /// Keeps the card in the middle of the window whenever the window changes size.
+    void onResize(System::Object^ sender, System::EventArgs^ e);
+    System::Windows::Forms::Panel^ card;
     System::Windows::Forms::TextBox^ username;
     System::Windows::Forms::TextBox^ password;
     System::Windows::Forms::Label^ message;
@@ -161,14 +164,32 @@ public ref class StudentsPage : public GridPage
     StudentsPage();
     virtual void reload() override;
 
+    /// The student form (Personal, Academic, Guardian tabs), shared by editing and registration.
+    static FieldDialog^ buildForm(System::String^ title, Student^ s);
+    /// Copies the form into s, validates it and saves it through AdminStaff::captureStudent.
+    static void saveForm(FieldDialog^ d, Student^ s);
+
   private:
-    void add();
     void edit();
     void remove();
     void transcript();
     void createLogin();
-    void editStudent(Student^ s);
     System::Windows::Forms::TextBox^ search;
+};
+
+/// UC13 "Register student": a page of its own, separate from the student list.
+public ref class StudentRegistrationPage : public System::Windows::Forms::UserControl
+{
+  public:
+    StudentRegistrationPage();
+
+  private:
+    void newForm();
+    void onRegister(System::Object^ sender, System::EventArgs^ e);
+    void onClear(System::Object^ sender, System::EventArgs^ e);
+    System::Windows::Forms::Panel^ host;
+    FieldDialog^ form;
+    Student^ student;
 };
 
 public ref class FacultyPage : public GridPage

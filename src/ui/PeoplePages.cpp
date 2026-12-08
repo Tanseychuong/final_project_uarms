@@ -106,7 +106,7 @@ AdminStaff^ me()
 // =============================================================================
 StudentsPage::StudentsPage() : GridPage("Students")
 {
-    addAction("Add...", gcnew Action(this, &StudentsPage::add));
+    // New students are registered on the "Register student" page; this page lists and maintains them.
     addAction("Edit...", gcnew Action(this, &StudentsPage::edit));
     addAction("Delete", gcnew Action(this, &StudentsPage::remove));
     addAction("Transcript...", gcnew Action(this, &StudentsPage::transcript));
@@ -126,27 +126,30 @@ void StudentsPage::reload()
     endRows();
 }
 
-void StudentsPage::add()
-{
-    editStudent(nullptr);
-}
-
 void StudentsPage::edit()
 {
-    editStudent(safe_cast<Student^>(requireSelected("a student")));
+    auto selected = safe_cast<Student^>(requireSelected("a student"));
+    auth()->demand(Permission::ManageStudents, selected);
+    Student^ s = (gcnew StudentRepository())->getById(selected->PersonId); // full, fresh copy
+    FieldDialog^ d = buildForm("Edit student " + s->StudentId, s);
+    while (d->showOk())
+    {
+        try
+        {
+            saveForm(d, s);
+            return;
+        }
+        catch (Exception^ e)
+        {
+            Ui::error(e);
+        }
+    }
 }
 
-void StudentsPage::editStudent(Student^ s)
+FieldDialog^ StudentsPage::buildForm(String^ title, Student^ s)
 {
-    auth()->demand(Permission::ManageStudents, s);
-    bool isNew = s == nullptr;
-    if (isNew)
-        s = gcnew Student();
-    else
-        s = (gcnew StudentRepository())->getById(s->PersonId); // full, fresh copy
-
     List<Programme^>^ programmes = (gcnew ProgrammeRepository())->getAll();
-    auto d = gcnew FieldDialog(isNew ? "Add student" : "Edit student " + s->StudentId);
+    auto d = gcnew FieldDialog(title);
     addPersonFields(d, s);
     d->addTab("Academic");
     d->addText("index", "Index number *", s->StudentId);
@@ -165,37 +168,97 @@ void StudentsPage::editStudent(Student^ s)
     d->addText("gphone", "Phone", s->StudentGuardian->Phone);
     d->addText("gemail", "Email", s->StudentGuardian->Email);
     d->addText("gjob", "Occupation", s->StudentGuardian->Occupation);
+    return d;
+}
 
-    while (d->showOk())
+void StudentsPage::saveForm(FieldDialog^ d, Student^ s)
+{
+    auth()->demand(Permission::ManageStudents, s);
+    applyPersonFields(d, s);
+    s->StudentId = d->text("index");
+    s->EnrolledProgramme = safe_cast<Programme^>(d->lookup("programme"));
+    s->AdmissionYear = Decimal::ToInt32(d->number("admitted"));
+    s->ExpectedGraduationYear = Decimal::ToInt32(d->number("graduation"));
+    s->CurrentLevel = Int32::Parse(d->choice("level"));
+    s->Status = EnumText::studentStatus(d->choice("status"));
+    s->EntryQualification = d->text("entry");
+    s->PreviousSchool = d->text("school");
+    s->Sponsorship = d->text("sponsor");
+    s->StudentGuardian->FullName = d->text("gname");
+    s->StudentGuardian->Relationship = d->text("grel");
+    s->StudentGuardian->Phone = d->text("gphone");
+    s->StudentGuardian->Email = d->text("gemail");
+    s->StudentGuardian->Occupation = d->text("gjob");
+    requireValid(s);
+    me()->captureStudent(s); // AdminStaff::captureStudent saves and audits
+}
+
+// =============================================================================
+// StudentRegistrationPage (UC13)
+// =============================================================================
+StudentRegistrationPage::StudentRegistrationPage()
+{
+    Dock = DockStyle::Fill;
+    BackColor = Drawing::Color::White;
+    auto heading = gcnew Label();
+    heading->Text = "Register a new student";
+    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 14.0f);
+    heading->Dock = DockStyle::Top;
+    heading->Height = 44;
+    heading->Padding = Windows::Forms::Padding(10, 8, 0, 0);
+    auto note = gcnew Label();
+    note->Text = "Fill in each tab (fields marked * are required), then click Register student. "
+                 "The new student appears on the Students page.";
+    note->ForeColor = Drawing::Color::DimGray;
+    note->Dock = DockStyle::Top;
+    note->Height = 26;
+    note->Padding = Windows::Forms::Padding(12, 0, 0, 0);
+    host = gcnew Panel();
+    host->Dock = DockStyle::Fill;
+    host->Padding = Windows::Forms::Padding(10);
+    Controls->Add(host);
+    Controls->Add(note);
+    Controls->Add(heading);
+    newForm();
+}
+
+void StudentRegistrationPage::newForm()
+{
+    if (form != nullptr)
     {
-        try
-        {
-            applyPersonFields(d, s);
-            s->StudentId = d->text("index");
-            s->EnrolledProgramme = safe_cast<Programme^>(d->lookup("programme"));
-            s->AdmissionYear = Decimal::ToInt32(d->number("admitted"));
-            s->ExpectedGraduationYear = Decimal::ToInt32(d->number("graduation"));
-            s->CurrentLevel = Int32::Parse(d->choice("level"));
-            s->Status = EnumText::studentStatus(d->choice("status"));
-            s->EntryQualification = d->text("entry");
-            s->PreviousSchool = d->text("school");
-            s->Sponsorship = d->text("sponsor");
-            s->StudentGuardian->FullName = d->text("gname");
-            s->StudentGuardian->Relationship = d->text("grel");
-            s->StudentGuardian->Phone = d->text("gphone");
-            s->StudentGuardian->Email = d->text("gemail");
-            s->StudentGuardian->Occupation = d->text("gjob");
-            requireValid(s);
-            me()->captureStudent(s); // AdminStaff::captureStudent saves and audits
-            if (isNew && Ui::confirm("Student " + s->StudentId + " added. Create a login for them now?"))
-                AccountsPage::createFor(Role::Student, s->PersonId, suggestUsername(s), s->getFullName());
-            return;
-        }
-        catch (Exception^ e)
-        {
-            Ui::error(e);
-        }
+        host->Controls->Remove(form);
+        delete form;
     }
+    student = gcnew Student();
+    form = StudentsPage::buildForm("Register student", student);
+    form->embed("Register student", gcnew EventHandler(this, &StudentRegistrationPage::onRegister), "Clear",
+                gcnew EventHandler(this, &StudentRegistrationPage::onClear));
+    form->Dock = DockStyle::Left;
+    form->Width = 760;
+    host->Controls->Add(form);
+    form->Show();
+}
+
+void StudentRegistrationPage::onRegister(Object^, EventArgs^)
+{
+    try
+    {
+        StudentsPage::saveForm(form, student);
+        String^ id = student->StudentId;
+        if (Ui::confirm("Student " + id + " registered. Create a login for them now?"))
+            AccountsPage::createFor(Role::Student, student->PersonId, suggestUsername(student), student->getFullName());
+        newForm(); // ready for the next student
+    }
+    catch (Exception^ e)
+    {
+        Ui::error(e);
+    }
+}
+
+void StudentRegistrationPage::onClear(Object^, EventArgs^)
+{
+    if (Ui::confirm("Clear the form?"))
+        newForm();
 }
 
 void StudentsPage::remove()

@@ -77,6 +77,11 @@ public ref class FieldDialog : public System::Windows::Forms::Form
 
     bool showOk() { return ShowDialog() == System::Windows::Forms::DialogResult::OK; }
 
+    /// Turns the dialog into a borderless panel for a page: the OK button becomes okText and runs onOk,
+    /// the Cancel button becomes cancelText and runs onCancel. Add it to the page, then call Show().
+    void embed(System::String^ okText, System::EventHandler^ onOk, System::String^ cancelText,
+               System::EventHandler^ onCancel);
+
   private:
     void addRow(System::String^ label, System::Windows::Forms::Control^ control, int height);
     System::Windows::Forms::Control^ field(System::String^ key);
@@ -84,6 +89,8 @@ public ref class FieldDialog : public System::Windows::Forms::Form
     System::Windows::Forms::TabControl^ tabs;
     System::Windows::Forms::TableLayoutPanel^ current;
     System::Windows::Forms::Panel^ body;
+    System::Windows::Forms::Button^ ok;
+    System::Windows::Forms::Button^ cancel;
     System::Collections::Generic::Dictionary<System::String^, System::Windows::Forms::Control^>^ fields;
 };
 
