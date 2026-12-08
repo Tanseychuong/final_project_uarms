@@ -1,5 +1,6 @@
 // Registry pages for the catalogue (UC16, UC17), fees (UC18), reports (UC19, UC20) and the audit log (UC23).
 #include "ui/Forms.h"
+#include "ui/Widgets.h"
 #include "core/Exceptions.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
@@ -88,7 +89,7 @@ void requireOk(bool ok, String^ error)
 // =============================================================================
 DepartmentsPage::DepartmentsPage() : GridPage("Departments")
 {
-    addAction("Add...", gcnew Action(this, &DepartmentsPage::add));
+    addPrimaryAction("+  Add department", gcnew Action(this, &DepartmentsPage::add));
     addAction("Edit / set head...", gcnew Action(this, &DepartmentsPage::edit));
     addAction("Delete", gcnew Action(this, &DepartmentsPage::remove));
     setDefaultAction(gcnew Action(this, &DepartmentsPage::edit));
@@ -167,7 +168,7 @@ void DepartmentsPage::remove()
 // =============================================================================
 ProgrammesPage::ProgrammesPage() : GridPage("Programmes")
 {
-    addAction("Add...", gcnew Action(this, &ProgrammesPage::add));
+    addPrimaryAction("+  Add programme", gcnew Action(this, &ProgrammesPage::add));
     addAction("Edit...", gcnew Action(this, &ProgrammesPage::edit));
     addAction("Delete", gcnew Action(this, &ProgrammesPage::remove));
     addAction("Curriculum...", gcnew Action(this, &ProgrammesPage::curriculum));
@@ -272,7 +273,7 @@ void ProgrammesPage::curriculum()
 
 CurriculumPage::CurriculumPage(Object^ p) : GridPage("Curriculum - " + p->ToString()), programme(p)
 {
-    addAction("Add course...", gcnew Action(this, &CurriculumPage::addCourse));
+    addPrimaryAction("+  Add course", gcnew Action(this, &CurriculumPage::addCourse));
     addAction("Remove course", gcnew Action(this, &CurriculumPage::removeCourse));
 }
 
@@ -333,7 +334,7 @@ void CurriculumPage::removeCourse()
 // =============================================================================
 CoursesPage::CoursesPage() : GridPage("Courses")
 {
-    addAction("Add...", gcnew Action(this, &CoursesPage::add));
+    addPrimaryAction("+  Add course", gcnew Action(this, &CoursesPage::add));
     addAction("Edit / prerequisites...", gcnew Action(this, &CoursesPage::edit));
     addAction("Retire / reactivate", gcnew Action(this, &CoursesPage::retire));
     addAction("Delete", gcnew Action(this, &CoursesPage::remove));
@@ -464,7 +465,7 @@ void CoursesPage::remove()
 // =============================================================================
 SemestersPage::SemestersPage() : GridPage("Semesters")
 {
-    addAction("Add...", gcnew Action(this, &SemestersPage::add));
+    addPrimaryAction("+  Add semester", gcnew Action(this, &SemestersPage::add));
     addAction("Edit...", gcnew Action(this, &SemestersPage::edit));
     addAction("Open registration", gcnew Action(this, &SemestersPage::open));
     addAction("Close registration", gcnew Action(this, &SemestersPage::close));
@@ -566,7 +567,7 @@ void SemestersPage::remove()
 // =============================================================================
 OfferingsPage::OfferingsPage() : GridPage("Course offerings")
 {
-    addAction("Add...", gcnew Action(this, &OfferingsPage::add));
+    addPrimaryAction("+  Add offering", gcnew Action(this, &OfferingsPage::add));
     addAction("Edit...", gcnew Action(this, &OfferingsPage::edit));
     addAction("Delete", gcnew Action(this, &OfferingsPage::remove));
     addAction("Class list and grades...", gcnew Action(this, &OfferingsPage::classList));
@@ -676,9 +677,9 @@ void OfferingsPage::classList()
 // =============================================================================
 // FeeItemsPage and PaymentsPage (UC18)
 // =============================================================================
-FeeItemsPage::FeeItemsPage() : GridPage("Fee items (what each programme is billed per semester)")
+FeeItemsPage::FeeItemsPage() : GridPage("Fee items")
 {
-    addAction("Add...", gcnew Action(this, &FeeItemsPage::add));
+    addPrimaryAction("+  Add fee item", gcnew Action(this, &FeeItemsPage::add));
     addAction("Edit...", gcnew Action(this, &FeeItemsPage::edit));
     addAction("Delete", gcnew Action(this, &FeeItemsPage::remove));
     addAction("Fee balance report...", gcnew Action(this, &FeeItemsPage::balances));
@@ -778,7 +779,7 @@ void FeeItemsPage::balances()
 
 PaymentsPage::PaymentsPage() : GridPage("Fee payments")
 {
-    addAction("Record payment...", gcnew Action(this, &PaymentsPage::record));
+    addPrimaryAction("+  Record payment", gcnew Action(this, &PaymentsPage::record));
     addAction("Delete", gcnew Action(this, &PaymentsPage::remove));
     search = addSearch("Student:");
 }
@@ -853,15 +854,21 @@ void PaymentsPage::remove()
 ReportsPage::ReportsPage()
 {
     Dock = DockStyle::Fill;
-    BackColor = Color::White;
-    Padding = Windows::Forms::Padding(16, 12, 16, 12);
+    BackColor = Ui::Light;
+    Padding = Windows::Forms::Padding(28, 18, 28, 18);
 
     auto heading = gcnew Label();
     heading->Text = "Reports";
-    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 15.0f);
-    heading->ForeColor = Ui::Navy;
+    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, FontStyle::Bold);
+    heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
-    heading->Height = 40;
+    heading->Height = 46;
+    auto subtitle = gcnew Label();
+    subtitle->Text = "Choose a report, set its options and click Generate. Every report can be printed or exported.";
+    subtitle->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    subtitle->ForeColor = Ui::Muted;
+    subtitle->Dock = DockStyle::Top;
+    subtitle->Height = 40;
 
     body = gcnew FlowLayoutPanel();
     body->Dock = DockStyle::Fill;
@@ -869,10 +876,11 @@ ReportsPage::ReportsPage()
     body->WrapContents = false;
     body->AutoScroll = true;
     Controls->Add(body);
+    Controls->Add(subtitle);
     Controls->Add(heading);
 
     // Transcript
-    GroupBox^ g = group("Academic transcript (UC19)",
+    Panel^ g = group("Academic transcript (UC19)",
                         "A student's courses, grades, semester GPAs, CGPA and standing. Export as an official PDF.");
     transcriptStudent = combo((gcnew StudentRepository())->getAll(), false);
     g->Controls->Add(transcriptStudent);
@@ -937,21 +945,40 @@ ReportsPage::ReportsPage()
     b->Location = Point(440, 52);
     b->Click += gcnew EventHandler(this, &ReportsPage::onClassList);
     g->Controls->Add(b);
+
+    // Generate buttons in the main (indigo) style
+    for each (Control^ card in body->Controls)
+        for each (Control^ c in card->Controls)
+        {
+            auto button = dynamic_cast<Button^>(c);
+            if (button == nullptr)
+                continue;
+            Widgets::stylePrimary(button);
+            button->AutoSize = false;
+            button->MinimumSize = Drawing::Size(0, 0);
+            button->Size = Drawing::Size(120, 34);
+            button->Location = Point(500, 58);
+        }
 }
 
-GroupBox^ ReportsPage::group(String^ title, String^ description)
+Panel^ ReportsPage::group(String^ title, String^ description)
 {
-    auto g = gcnew GroupBox();
-    g->Text = title;
-    g->Font = gcnew Drawing::Font("Segoe UI Semibold", 10.0f);
-    g->Size = Drawing::Size(580, 112);
-    g->Margin = Windows::Forms::Padding(0, 0, 0, 12);
+    auto g = gcnew Card();
+    g->Size = Drawing::Size(640, 124);
+    g->Margin = Windows::Forms::Padding(0, 0, 0, 16);
+    auto t = gcnew Label();
+    t->Text = title;
+    t->Font = gcnew Drawing::Font("Segoe UI Semibold", 11.5f);
+    t->ForeColor = Ui::Ink;
+    t->AutoSize = true;
+    t->Location = Point(16, 10);
     auto l = gcnew Label();
     l->Text = description;
     l->Font = gcnew Drawing::Font("Segoe UI", 9.0f);
-    l->ForeColor = Color::DimGray;
-    l->Location = Point(14, 26);
-    l->Size = Drawing::Size(550, 22);
+    l->ForeColor = Ui::Muted;
+    l->Location = Point(17, 34);
+    l->Size = Drawing::Size(600, 18);
+    g->Controls->Add(t);
     g->Controls->Add(l);
     body->Controls->Add(g);
     return g;

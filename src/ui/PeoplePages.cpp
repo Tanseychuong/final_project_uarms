@@ -1,5 +1,6 @@
 // Registry pages for people: students (UC13), faculty and admin staff (UC14), logins (UC15).
 #include "ui/Forms.h"
+#include "ui/Widgets.h"
 #include "core/Exceptions.h"
 #include "data/Repositories.h"
 #include "reports/Reports.h"
@@ -126,6 +127,12 @@ void StudentsPage::reload()
     endRows();
 }
 
+void StudentsPage::searchFor(String^ text)
+{
+    search->Text = text;
+    safeReload();
+}
+
 void StudentsPage::edit()
 {
     auto selected = safe_cast<Student^>(requireSelected("a student"));
@@ -199,23 +206,25 @@ void StudentsPage::saveForm(FieldDialog^ d, Student^ s)
 StudentRegistrationPage::StudentRegistrationPage()
 {
     Dock = DockStyle::Fill;
-    BackColor = Drawing::Color::White;
+    BackColor = Ui::Light;
+    Padding = Windows::Forms::Padding(28, 18, 28, 18);
     auto heading = gcnew Label();
     heading->Text = "Register a new student";
-    heading->Font = gcnew Drawing::Font("Segoe UI Semibold", 14.0f);
+    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, Drawing::FontStyle::Bold);
+    heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
-    heading->Height = 44;
-    heading->Padding = Windows::Forms::Padding(10, 8, 0, 0);
+    heading->Height = 46;
     auto note = gcnew Label();
     note->Text = "Fill in each tab (fields marked * are required), then click Register student. "
                  "The new student appears on the Students page.";
-    note->ForeColor = Drawing::Color::DimGray;
+    note->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    note->ForeColor = Ui::Muted;
     note->Dock = DockStyle::Top;
-    note->Height = 26;
-    note->Padding = Windows::Forms::Padding(12, 0, 0, 0);
-    host = gcnew Panel();
+    note->Height = 40;
+    note->Padding = Windows::Forms::Padding(3, 0, 0, 0);
+    host = gcnew Card();
     host->Dock = DockStyle::Fill;
-    host->Padding = Windows::Forms::Padding(10);
+    host->Padding = Windows::Forms::Padding(16, 12, 16, 12);
     Controls->Add(host);
     Controls->Add(note);
     Controls->Add(heading);
@@ -233,8 +242,9 @@ void StudentRegistrationPage::newForm()
     form = StudentsPage::buildForm("Register student", student);
     form->embed("Register student", gcnew EventHandler(this, &StudentRegistrationPage::onRegister), "Clear",
                 gcnew EventHandler(this, &StudentRegistrationPage::onClear));
+    form->BackColor = Drawing::Color::White;
     form->Dock = DockStyle::Left;
-    form->Width = 760;
+    form->Width = 780;
     host->Controls->Add(form);
     form->Show();
 }
@@ -289,7 +299,7 @@ void StudentsPage::createLogin()
 // =============================================================================
 FacultyPage::FacultyPage() : GridPage("Faculty")
 {
-    addAction("Add...", gcnew Action(this, &FacultyPage::add));
+    addPrimaryAction("+  Add lecturer", gcnew Action(this, &FacultyPage::add));
     addAction("Edit...", gcnew Action(this, &FacultyPage::edit));
     addAction("Delete", gcnew Action(this, &FacultyPage::remove));
     addAction("Create login...", gcnew Action(this, &FacultyPage::createLogin));
@@ -427,7 +437,7 @@ void FacultyPage::createLogin()
 // =============================================================================
 AdminStaffPage::AdminStaffPage() : GridPage("Admin staff")
 {
-    addAction("Add...", gcnew Action(this, &AdminStaffPage::add));
+    addPrimaryAction("+  Add staff member", gcnew Action(this, &AdminStaffPage::add));
     addAction("Edit...", gcnew Action(this, &AdminStaffPage::edit));
     addAction("Delete", gcnew Action(this, &AdminStaffPage::remove));
     addAction("Create login...", gcnew Action(this, &AdminStaffPage::createLogin));

@@ -76,6 +76,12 @@ int SelfTest::run(String^ connectionString, array<String^>^ args)
     Console::WriteLine("Database: " + builder->Database);
 
     failures = 0;
+    int shots = Array::IndexOf(args, "--screenshots");
+    if (shots >= 0 && shots + 1 < args->Length)
+    {
+        screenshots(args[shots + 1]);
+        return 0;
+    }
     pages();
     if (doWorkflow)
         workflow();
@@ -124,6 +130,58 @@ int SelfTest::pages()
         auth->logout();
     }
     return failures;
+}
+
+namespace
+{
+void save(Form^ form, String^ path)
+{
+    auto bmp = gcnew Drawing::Bitmap(form->Width, form->Height);
+    form->DrawToBitmap(bmp, Drawing::Rectangle(0, 0, form->Width, form->Height));
+    bmp->Save(path, Drawing::Imaging::ImageFormat::Png);
+    Console::WriteLine("saved " + path);
+}
+
+void offScreen(Form^ form)
+{
+    form->WindowState = FormWindowState::Normal;
+    form->StartPosition = FormStartPosition::Manual;
+    form->ShowInTaskbar = false;
+    form->Location = Drawing::Point(-6000, -6000);
+    form->Size = Drawing::Size(1600, 900);
+}
+} // namespace
+
+void SelfTest::screenshots(String^ folder)
+{
+    IO::Directory::CreateDirectory(folder);
+    auto login = gcnew LoginForm();
+    offScreen(login);
+    login->Show();
+    Application::DoEvents();
+    save(login, IO::Path::Combine(folder, "00_login.png"));
+    login->Close();
+
+    array<String^>^ logins = {"admin", "admin123", "kmensah", "faculty123", "aowusu", "student123"};
+    for (int i = 0; i < logins->Length; i += 2)
+    {
+        Person^ who = as(logins[i], logins[i + 1]);
+        auto main = gcnew MainForm(who);
+        offScreen(main);
+        main->Show();
+        int n = 0;
+        for each (String^ page in MainForm::menuFor(who))
+        {
+            if (page->StartsWith("-"))
+                continue;
+            main->showPage(page);
+            Application::DoEvents();
+            String^ name = String::Format("{0}_{1:00}_{2}.png", logins[i], ++n, page->Replace(" ", "_"));
+            save(main, IO::Path::Combine(folder, name));
+        }
+        main->Close();
+        AuthService::getInstance()->logout();
+    }
 }
 
 int SelfTest::workflow()

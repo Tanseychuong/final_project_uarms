@@ -16,9 +16,15 @@ ref class ReportGenerator;
 public ref class Ui abstract sealed
 {
   public:
-    static System::Drawing::Color Navy = System::Drawing::Color::FromArgb(27, 54, 93);
-    static System::Drawing::Color Maroon = System::Drawing::Color::FromArgb(128, 24, 40);
-    static System::Drawing::Color Light = System::Drawing::Color::FromArgb(244, 246, 250);
+    // Colours of the visual design (indigo, gold accent, soft grey page).
+    static System::Drawing::Color Navy = System::Drawing::Color::FromArgb(41, 48, 145);   ///< indigo: sidebar, main buttons
+    static System::Drawing::Color Ink = System::Drawing::Color::FromArgb(25, 32, 84);     ///< headings and strong text
+    static System::Drawing::Color Gold = System::Drawing::Color::FromArgb(242, 180, 60);  ///< accent
+    static System::Drawing::Color Light = System::Drawing::Color::FromArgb(245, 246, 250); ///< page background
+    static System::Drawing::Color Border = System::Drawing::Color::FromArgb(228, 231, 240);
+    static System::Drawing::Color Muted = System::Drawing::Color::FromArgb(125, 131, 155); ///< secondary text
+    static System::Drawing::Color Tint = System::Drawing::Color::FromArgb(234, 236, 252);  ///< selection, avatars
+    static System::Drawing::Color Maroon = System::Drawing::Color::FromArgb(196, 48, 48);  ///< errors
 
     /// Shows an exception the right way: rule broken / not allowed = warning, other = error.
     static void error(System::Exception^ e);
@@ -104,10 +110,14 @@ public ref class GridPage : public System::Windows::Forms::UserControl
     virtual void reload() {}
     /// Reloads and shows any error instead of throwing.
     void safeReload();
+    /// The grey line under the title (set by the main window for each menu entry).
+    void setSubtitle(System::String^ text) { subtitle->Text = text; }
 
   protected:
     /// Adds a toolbar button that runs action; errors are shown and the table is reloaded afterwards.
     System::Windows::Forms::Button^ addAction(System::String^ text, System::Action^ action);
+    /// Like addAction, but shown as the page's main (indigo) button at the top right.
+    System::Windows::Forms::Button^ addPrimaryAction(System::String^ text, System::Action^ action);
     /// Adds a labelled drop-down to the toolbar; changing it reloads the table.
     System::Windows::Forms::ComboBox^ addFilter(System::String^ label, System::Collections::IEnumerable^ items,
                                                  int width);
@@ -136,6 +146,12 @@ public ref class GridPage : public System::Windows::Forms::UserControl
     void onFilterChanged(System::Object^ sender, System::EventArgs^ e);
     void onSearchKey(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
     void onRowDoubleClick(System::Object^ sender, System::Windows::Forms::DataGridViewCellEventArgs^ e);
+    void onCellPainting(System::Object^ sender, System::Windows::Forms::DataGridViewCellPaintingEventArgs^ e);
+    void onToolbarResize(System::Object^ sender, System::EventArgs^ e);
+    System::Windows::Forms::Label^ subtitle;
+    System::Windows::Forms::FlowLayoutPanel^ primaryBar;
+    System::Windows::Forms::Panel^ toolbarCard;
+    System::Windows::Forms::Panel^ gridCard;
     void run(System::Action^ action);
 
     System::Windows::Forms::Label^ status;
