@@ -193,61 +193,6 @@ GraphicsPath^ Widgets::rounded(RectangleF r, float radius)
     return path;
 }
 
-bool Widgets::pillColours(String^ text, Color% back, Color% fore)
-{
-    if (String::IsNullOrWhiteSpace(text))
-        return false;
-    String^ t = text->Trim();
-    // Only the capsule is coloured; the text stays plain dark so it reads the same everywhere.
-    Color plain = Color::FromArgb(36, 40, 56);
-    Color greenBack = Color::FromArgb(196, 236, 210), green = plain;
-    Color amberBack = Color::FromArgb(255, 226, 160), amber = plain;
-    Color orangeBack = Color::FromArgb(255, 205, 170), orange = plain;
-    Color redBack = Color::FromArgb(250, 200, 200), red = plain;
-    Color greyBack = Color::FromArgb(224, 227, 236), grey = plain;
-
-    array<String^>^ good = {"Active", "Approved", "Registered", "Open", "Yes", "Paid", "Passed", "Full-time"};
-    array<String^>^ waiting = {"Pending", "Deferred", "On leave", "Part-time", "Partial"};
-    array<String^>^ bad = {"Rejected", "Suspended", "Dropped", "Dismissed", "Owing", "Failed", "Locked"};
-    array<String^>^ neutral = {"Withdrawn", "Closed", "No", "Inactive", "Retired", "Contract"};
-    if (Array::IndexOf(good, t) >= 0) { back = greenBack; fore = green; return true; }
-    if (Array::IndexOf(waiting, t) >= 0) { back = amberBack; fore = amber; return true; }
-    if (Array::IndexOf(bad, t) >= 0) { back = redBack; fore = red; return true; }
-    if (Array::IndexOf(neutral, t) >= 0) { back = greyBack; fore = grey; return true; }
-    if (t == "Graduated") { back = Color::FromArgb(206, 214, 250); fore = plain; return true; }
-
-    // Letter grades: A green, B green, C amber, D orange, E and F red.
-    if (t->Length <= 2 && Char::IsLetter(t[0]) && (t->Length == 1 || t[1] == '+' || t[1] == '-'))
-    {
-        switch (Char::ToUpperInvariant(t[0]))
-        {
-        case 'A':
-        case 'B': back = greenBack; fore = green; return true;
-        case 'C': back = amberBack; fore = amber; return true;
-        case 'D': back = orangeBack; fore = orange; return true;
-        case 'E':
-        case 'F': back = redBack; fore = red; return true;
-        }
-    }
-    return false;
-}
-
-void Widgets::drawPill(Graphics^ g, Rectangle cell, String^ text, Drawing::Font^ font)
-{
-    Color back, fore;
-    if (!pillColours(text, back, fore))
-        return;
-    g->SmoothingMode = SmoothingMode::AntiAlias;
-    SizeF size = g->MeasureString(text, font);
-    float w = size.Width + 18, h = Math::Min(26.0f, (float)cell.Height - 8);
-    RectangleF r((float)cell.X + 8, cell.Y + (cell.Height - h) / 2, w, h);
-    g->FillPath(gcnew SolidBrush(back), rounded(r, 7));
-    auto centre = gcnew StringFormat();
-    centre->Alignment = StringAlignment::Center;
-    centre->LineAlignment = StringAlignment::Center;
-    g->DrawString(text, font, gcnew SolidBrush(fore), r, centre);
-}
-
 String^ Widgets::iconFor(String^ page)
 {
     // Code points in Segoe MDL2 Assets.

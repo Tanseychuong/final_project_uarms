@@ -257,7 +257,7 @@ void AppearanceDialog::onTilePaint(Object^ sender, PaintEventArgs^ e)
 
 void AppearanceDialog::onPreviewPaint(Object^, PaintEventArgs^ e)
 {
-    // A small sketch of the window in the chosen colours: sidebar, active menu entry, button and pill.
+    // A small sketch of the window in the chosen colours: sidebar, active menu entry and button.
     Graphics^ g = e->Graphics;
     g->SmoothingMode = SmoothingMode::AntiAlias;
     int w = preview->Width, h = preview->Height;
@@ -275,7 +275,5 @@ void AppearanceDialog::onPreviewPaint(Object^, PaintEventArgs^ e)
     g->FillPath(gcnew SolidBrush(main), Widgets::rounded(RectangleF((float)w - 130, 14, 110, 30), 6));
     TextRenderer::DrawText(g, "Main button", gcnew Drawing::Font("Segoe UI Semibold", 9),
                            Rectangle(w - 130, 14, 110, 30), on, TextFormatFlags::HorizontalCenter | TextFormatFlags::VerticalCenter);
-    Widgets::drawPill(g, Rectangle(165, 46, 100, 34), "Active", gcnew Drawing::Font("Segoe UI Semibold", 8.75f));
-    Widgets::drawPill(g, Rectangle(240, 46, 100, 34), "Pending", gcnew Drawing::Font("Segoe UI Semibold", 8.75f));
 }
 } // namespace UARMS

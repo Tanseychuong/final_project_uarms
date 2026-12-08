@@ -87,7 +87,7 @@ bin/Debug/uarms.exe --selftest --screenshots shots      # saves the login window
 
 It prints PASS/FAIL per check and exits with 0 when everything passed. `--workflow` refuses to run on the database called `uarms`.
 
-**Look and feel.** The screens follow the EduTrack admin dashboard design: an indigo sidebar with a gold accent, a white top bar with the user's initials, a soft grey page with white rounded cards, coloured status and grade pills, and a role-based Dashboard (key figures, bar charts, upcoming semester dates, recent activity). Everything is drawn with plain WinForms and GDI+ (`ui/Widgets.*`), with no extra UI or chart library. The colours can be changed from the user menu (top right) -> **Appearance...**: seven ready-made schemes or your own main and accent colours. The choice is saved per Windows user in `%APPDATA%\UARMS\appearance.ini` (`ui/Theme.*`).
+**Look and feel.** The screens follow the EduTrack admin dashboard design: an indigo sidebar with a gold accent, a white top bar with the user's initials, a soft grey page with white rounded cards, and a role-based Dashboard (key figures, bar charts, upcoming semester dates, recent activity). Everything is drawn with plain WinForms and GDI+ (`ui/Widgets.*`), with no extra UI or chart library. The colours can be changed from the user menu (top right) -> **Appearance...**: seven ready-made schemes or your own main and accent colours. The choice is saved per Windows user in `%APPDATA%\UARMS\appearance.ini` (`ui/Theme.*`).
 
 ## 4. Project layout
 
@@ -114,7 +114,7 @@ It prints PASS/FAIL per check and exits with 0 when everything passed. `--workfl
     ├── services/             AuthService (login, can/demand), GpaCalculator
     ├── reports/              ReportGenerator (abstract) -> Transcript, GraduatingList, FeeBalance, ClassList; PdfDocument
     └── ui/                   Ui helpers, FieldDialog, GridPage, ReportViewer, LoginForm, MainForm, DashboardPage
-                              and the pages; Widgets (cards, pills, bar chart, avatars) for the visual design
+                              and the pages; Widgets (cards, bar chart, avatars) for the visual design
 ```
 
 ## 5. Architecture in one minute (Figure 6)

@@ -460,7 +460,6 @@ GridPage::GridPage(String^ title) : loading(false)
     grid->DefaultCellStyle->Padding = Windows::Forms::Padding(6, 0, 6, 0);
     grid->RowTemplate->Height = 42;
     grid->CellDoubleClick += gcnew DataGridViewCellEventHandler(this, &GridPage::onRowDoubleClick);
-    grid->CellPainting += gcnew DataGridViewCellPaintingEventHandler(this, &GridPage::onCellPainting);
 
     status = gcnew Label();
     status->Dock = DockStyle::Bottom;
@@ -480,24 +479,6 @@ void GridPage::onToolbarResize(Object^, EventArgs^)
 {
     toolbarCard->Visible = toolbar->Controls->Count > 0;
     toolbarCard->Height = toolbar->Height + toolbarCard->Padding.Vertical;
-}
-
-void GridPage::onCellPainting(Object^, DataGridViewCellPaintingEventArgs^ e)
-{
-    // Status and grade columns show their value as a coloured pill.
-    if (e->RowIndex < 0 || e->ColumnIndex < 0 || e->Value == nullptr)
-        return;
-    String^ column = grid->Columns[e->ColumnIndex]->HeaderText;
-    array<String^>^ pillColumns = {"Status", "Grade", "Active", "Registration", "Employment", "Overall"};
-    if (Array::IndexOf(pillColumns, column) < 0)
-        return;
-    String^ text = e->Value->ToString();
-    Color back, fore;
-    if (!Widgets::pillColours(text, back, fore))
-        return;
-    e->PaintBackground(e->CellBounds, true);
-    Widgets::drawPill(e->Graphics, e->CellBounds, text, gcnew Drawing::Font("Segoe UI Semibold", 8.75f));
-    e->Handled = true;
 }
 
 void GridPage::addBottom(Control^ c)

@@ -155,7 +155,6 @@ public ref class GridPage : public System::Windows::Forms::UserControl
     void onFilterChanged(System::Object^ sender, System::EventArgs^ e);
     void onSearchKey(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
     void onRowDoubleClick(System::Object^ sender, System::Windows::Forms::DataGridViewCellEventArgs^ e);
-    void onCellPainting(System::Object^ sender, System::Windows::Forms::DataGridViewCellPaintingEventArgs^ e);
     void onToolbarResize(System::Object^ sender, System::EventArgs^ e);
     System::Windows::Forms::Label^ subtitle;
     System::Windows::Forms::FlowLayoutPanel^ primaryBar;
