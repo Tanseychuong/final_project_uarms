@@ -22,9 +22,8 @@ Color fromHex(String^ s)
 }
 } // namespace
 
-// =============================================================================
 // Theme
-// =============================================================================
+// 
 array<String^>^ Theme::presetNames()
 {
     return gcnew array<String^>{"Indigo and gold", "Ashesi maroon", "Ocean teal", "Forest green", "Royal purple",
@@ -107,9 +106,7 @@ void Theme::save(String^ name, Color m, Color a)
     apply(m, a);
 }
 
-// =============================================================================
 // AppearanceDialog
-// =============================================================================
 AppearanceDialog::AppearanceDialog()
 {
     Text = "Appearance";
@@ -118,7 +115,7 @@ AppearanceDialog::AppearanceDialog()
     MaximizeBox = false;
     MinimizeBox = false;
     ShowInTaskbar = false;
-    Font = gcnew Drawing::Font("Segoe UI", 9.75f);
+    Font = Ui::font(9.75f);
     BackColor = Color::White;
     ClientSize = Drawing::Size(640, 560);
 
@@ -128,7 +125,7 @@ AppearanceDialog::AppearanceDialog()
 
     auto title = gcnew Label();
     title->Text = "Colour scheme";
-    title->Font = gcnew Drawing::Font("Segoe UI", 15, FontStyle::Bold);
+    title->Font = Ui::bold(15);
     title->ForeColor = Ui::Ink;
     title->AutoSize = true;
     title->Location = Point(22, 16);
@@ -250,7 +247,7 @@ void AppearanceDialog::onTilePaint(Object^ sender, PaintEventArgs^ e)
     g->DrawPath(gcnew Pen(chosen ? m : Ui::Border, chosen ? 2.0f : 1.0f), Widgets::rounded(box, 10));
     g->FillEllipse(gcnew SolidBrush(m), 14, 18, 30, 30);
     g->FillEllipse(gcnew SolidBrush(a), 36, 18, 30, 30);
-    TextRenderer::DrawText(g, name, gcnew Drawing::Font("Segoe UI Semibold", 9.5f), Rectangle(76, 0, tile->Width - 80, tile->Height),
+    TextRenderer::DrawText(g, name, Ui::semibold(9.5f), Rectangle(76, 0, tile->Width - 80, tile->Height),
                            Color::FromArgb(30, 34, 50), TextFormatFlags::VerticalCenter | TextFormatFlags::Left |
                                                             TextFormatFlags::WordBreak);
 }
@@ -265,15 +262,15 @@ void AppearanceDialog::onPreviewPaint(Object^, PaintEventArgs^ e)
     Color on = main.GetBrightness() > 0.62f ? Color::FromArgb(25, 28, 40) : Color::White;
     g->FillPath(gcnew SolidBrush(page), Widgets::rounded(RectangleF(0, 0, w - 1.0f, h - 1.0f), 10));
     g->FillPath(gcnew SolidBrush(main), Widgets::rounded(RectangleF(0, 0, 150, h - 1.0f), 10));
-    auto bold = gcnew Drawing::Font("Segoe UI", 12, FontStyle::Bold);
+    auto bold = Ui::bold(12);
     g->DrawString("UA", bold, gcnew SolidBrush(on), 14, 10);
     g->DrawString("RMS", bold, gcnew SolidBrush(accent), 40, 10);
     g->FillRectangle(gcnew SolidBrush(Ui::mix(main, on, 0.18f)), 10, 44, 128, 28);
-    g->DrawString("Dashboard", gcnew Drawing::Font("Segoe UI Semibold", 9), gcnew SolidBrush(on), 22, 49);
-    g->DrawString("Page title", gcnew Drawing::Font("Segoe UI", 13, FontStyle::Bold),
+    g->DrawString("Dashboard", Ui::semibold(9), gcnew SolidBrush(on), 22, 49);
+    g->DrawString("Page title", Ui::bold(13),
                   gcnew SolidBrush(Ui::mix(main, Color::Black, 0.45f)), 170, 12);
     g->FillPath(gcnew SolidBrush(main), Widgets::rounded(RectangleF((float)w - 130, 14, 110, 30), 6));
-    TextRenderer::DrawText(g, "Main button", gcnew Drawing::Font("Segoe UI Semibold", 9),
+    TextRenderer::DrawText(g, "Main button", Ui::semibold(9),
                            Rectangle(w - 130, 14, 110, 30), on, TextFormatFlags::HorizontalCenter | TextFormatFlags::VerticalCenter);
 }
 } // namespace UARMS

@@ -102,9 +102,9 @@ AdminStaff^ me()
 }
 } // namespace
 
-// =============================================================================
+// 
 // StudentsPage (UC13)
-// =============================================================================
+// 
 StudentsPage::StudentsPage() : GridPage("Students")
 {
     // New students are registered on the "Register student" page; this page lists and maintains them.
@@ -200,9 +200,9 @@ void StudentsPage::saveForm(FieldDialog^ d, Student^ s)
     me()->captureStudent(s); // AdminStaff::captureStudent saves and audits
 }
 
-// =============================================================================
+// 
 // StudentRegistrationPage (UC13)
-// =============================================================================
+// 
 StudentRegistrationPage::StudentRegistrationPage()
 {
     Dock = DockStyle::Fill;
@@ -210,14 +210,14 @@ StudentRegistrationPage::StudentRegistrationPage()
     Padding = Windows::Forms::Padding(28, 18, 28, 18);
     auto heading = gcnew Label();
     heading->Text = "Register a new student";
-    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, Drawing::FontStyle::Bold);
+    heading->Font = Ui::bold(Ui::TitleSize);
     heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
     heading->Height = 46;
     auto note = gcnew Label();
     note->Text = "Fill in each tab (fields marked * are required), then click Register student. "
                  "The new student appears on the Students page.";
-    note->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    note->Font = Ui::font(10.0f);
     note->ForeColor = Ui::Muted;
     note->Dock = DockStyle::Top;
     note->Height = 40;
@@ -294,9 +294,9 @@ void StudentsPage::createLogin()
     AccountsPage::createFor(Role::Student, s->PersonId, suggestUsername(s), s->getFullName());
 }
 
-// =============================================================================
+// 
 // FacultyPage (UC14)
-// =============================================================================
+// 
 FacultyPage::FacultyPage() : GridPage("Faculty")
 {
     addPrimaryAction("+  Add lecturer", gcnew Action(this, &FacultyPage::add));
@@ -432,9 +432,9 @@ void FacultyPage::createLogin()
     AccountsPage::createFor(Role::Lecturer, f->PersonId, suggestUsername(f), f->getFullName());
 }
 
-// =============================================================================
+// 
 // AdminStaffPage (UC14)
-// =============================================================================
+// 
 AdminStaffPage::AdminStaffPage() : GridPage("Admin staff")
 {
     addPrimaryAction("+  Add staff member", gcnew Action(this, &AdminStaffPage::add));
@@ -531,9 +531,9 @@ void AdminStaffPage::createLogin()
     AccountsPage::createFor(Role::Admin, a->PersonId, suggestUsername(a), a->getFullName());
 }
 
-// =============================================================================
+// 
 // AccountsPage (UC15)
-// =============================================================================
+// 
 AccountsPage::AccountsPage() : GridPage("User accounts")
 {
     addAction("Reset password...", gcnew Action(this, &AccountsPage::resetPassword));

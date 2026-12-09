@@ -235,6 +235,9 @@
     <None Include="..\CONTRIBUTING.md">
       <Filter>Docs</Filter>
     </None>
+    <None Include="..\docs\EDITING_THE_UI.md">
+      <Filter>Docs</Filter>
+    </None>
     <None Include="..\docs\UARMS_ER_Diagram.drawio">
       <Filter>Docs</Filter>
     </None>

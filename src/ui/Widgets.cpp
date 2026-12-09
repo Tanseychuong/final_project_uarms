@@ -39,13 +39,13 @@ void frameClicked(Object^ sender, EventArgs^)
 }
 } // namespace
 
-// =============================================================================
 // Card
-// =============================================================================
+//
+
 Card::Card()
 {
     BackColor = Color::White;
-    Padding = Windows::Forms::Padding(16);
+    Padding = Windows::Forms::Padding(Ui::CardPadding);
     DoubleBuffered = true;
     ResizeRedraw = true;
 }
@@ -54,25 +54,25 @@ void Card::OnResize(EventArgs^ e)
 {
     Panel::OnResize(e);
     if (Width > 0 && Height > 0)
-        Region = gcnew Drawing::Region(Widgets::rounded(RectangleF(0, 0, (float)Width, (float)Height), 12));
+        Region = gcnew Drawing::Region(Widgets::rounded(RectangleF(0, 0, (float)Width, (float)Height), (float)Ui::CardRadius));
 }
 
 void Card::OnPaint(PaintEventArgs^ e)
 {
     Panel::OnPaint(e);
     e->Graphics->SmoothingMode = SmoothingMode::AntiAlias;
-    e->Graphics->DrawPath(gcnew Pen(Ui::Border), Widgets::rounded(RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), 12));
+    e->Graphics->DrawPath(gcnew Pen(Ui::Border), Widgets::rounded(RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), (float)Ui::CardRadius));
 }
 
-// =============================================================================
+// 
 // BarChart
-// =============================================================================
+// 
 BarChart::BarChart()
 {
     DoubleBuffered = true;
     ResizeRedraw = true;
     BackColor = Color::White;
-    Font = gcnew Drawing::Font("Segoe UI", 8.5f);
+    Font = Ui::font(8.5f);
     labels = gcnew array<String^>(0);
     values = gcnew array<double>(0);
     format = "0";
@@ -115,7 +115,7 @@ void BarChart::OnPaint(PaintEventArgs^ e)
     float slot = (right - left) / n;
     float barWidth = Math::Min(46.0f, slot * 0.55f);
     auto bar = gcnew SolidBrush(Ui::Navy);
-    auto bold = gcnew Drawing::Font("Segoe UI Semibold", 8.5f);
+    auto bold = Ui::semibold(8.5f);
     auto centre = gcnew StringFormat();
     centre->Alignment = StringAlignment::Center;
     centre->Trimming = StringTrimming::EllipsisCharacter;
@@ -132,9 +132,9 @@ void BarChart::OnPaint(PaintEventArgs^ e)
     }
 }
 
-// =============================================================================
+// 
 // Avatar
-// =============================================================================
+
 Avatar::Avatar(String^ name, int size)
 {
     letters = initials(name);
@@ -166,16 +166,15 @@ void Avatar::OnPaint(PaintEventArgs^ e)
     e->Graphics->SmoothingMode = SmoothingMode::AntiAlias;
     e->Graphics->TextRenderingHint = Drawing::Text::TextRenderingHint::AntiAliasGridFit;
     e->Graphics->FillEllipse(gcnew SolidBrush(Ui::Tint), 0, 0, Width - 1, Height - 1);
-    auto f = gcnew Drawing::Font("Segoe UI Semibold", Math::Max(7.0f, Height * 0.32f), GraphicsUnit::Pixel);
+    auto f = gcnew Drawing::Font(Ui::semibold(10)->FontFamily, Math::Max(7.0f, Height * 0.32f), Ui::semibold(10)->Style, GraphicsUnit::Pixel);
     auto centre = gcnew StringFormat();
     centre->Alignment = StringAlignment::Center;
     centre->LineAlignment = StringAlignment::Center;
     e->Graphics->DrawString(letters, f, gcnew SolidBrush(Ui::Navy), RectangleF(0, 0, (float)Width, (float)Height), centre);
 }
 
-// =============================================================================
 // Widgets
-// =============================================================================
+
 GraphicsPath^ Widgets::rounded(RectangleF r, float radius)
 {
     auto path = gcnew GraphicsPath();
@@ -232,10 +231,10 @@ void Widgets::stylePrimary(Button^ b)
     b->FlatAppearance->MouseOverBackColor = Ui::mix(Ui::Navy, Ui::OnNavy, 0.12f);
     b->BackColor = Ui::Navy;
     b->ForeColor = Ui::OnNavy;
-    b->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.75f);
+    b->Font = Ui::semibold(9.75f);
     b->Cursor = Cursors::Hand;
     b->AutoSize = true;
-    b->MinimumSize = Drawing::Size(120, 38);
+    b->MinimumSize = Drawing::Size(Ui::ButtonMinWidth, Ui::ButtonHeight);
     b->Padding = Windows::Forms::Padding(12, 0, 12, 0);
 }
 
@@ -246,10 +245,10 @@ void Widgets::styleSecondary(Button^ b)
     b->FlatAppearance->MouseOverBackColor = Ui::Light;
     b->BackColor = Color::White;
     b->ForeColor = Ui::Ink;
-    b->Font = gcnew Drawing::Font("Segoe UI Semibold", 9.25f);
+    b->Font = Ui::semibold(9.25f);
     b->Cursor = Cursors::Hand;
     b->AutoSize = true;
-    b->MinimumSize = Drawing::Size(90, 34);
+    b->MinimumSize = Drawing::Size(Ui::SmallButtonMinWidth, Ui::SmallButtonHeight);
     b->Padding = Windows::Forms::Padding(6, 0, 6, 0);
 }
 

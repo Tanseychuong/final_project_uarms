@@ -84,9 +84,9 @@ void requireOk(bool ok, String^ error)
 }
 } // namespace
 
-// =============================================================================
+// 
 // DepartmentsPage
-// =============================================================================
+// 
 DepartmentsPage::DepartmentsPage() : GridPage("Departments")
 {
     addPrimaryAction("+  Add department", gcnew Action(this, &DepartmentsPage::add));
@@ -163,9 +163,9 @@ void DepartmentsPage::remove()
     Ui::audit("DELETE", "departments", dep->DepartmentId, dep->ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // ProgrammesPage and CurriculumPage
-// =============================================================================
+// 
 ProgrammesPage::ProgrammesPage() : GridPage("Programmes")
 {
     addPrimaryAction("+  Add programme", gcnew Action(this, &ProgrammesPage::add));
@@ -263,7 +263,7 @@ void ProgrammesPage::curriculum()
     form->Text = "Curriculum - " + p->ToString();
     form->StartPosition = FormStartPosition::CenterParent;
     form->Size = Drawing::Size(820, 560);
-    form->Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    form->Font = Ui::font(9.5f);
     form->ShowInTaskbar = false;
     auto page = gcnew CurriculumPage(p);
     form->Controls->Add(page);
@@ -329,9 +329,9 @@ void CurriculumPage::removeCourse()
     Ui::audit("DELETE", "programme_courses", p->ProgrammeId, p->Code + " course " + courseId.ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // CoursesPage
-// =============================================================================
+// 
 CoursesPage::CoursesPage() : GridPage("Courses")
 {
     addPrimaryAction("+  Add course", gcnew Action(this, &CoursesPage::add));
@@ -460,9 +460,9 @@ void CoursesPage::remove()
     Ui::audit("DELETE", "courses", c->CourseId, c->ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // SemestersPage
-// =============================================================================
+// 
 SemestersPage::SemestersPage() : GridPage("Semesters")
 {
     addPrimaryAction("+  Add semester", gcnew Action(this, &SemestersPage::add));
@@ -562,9 +562,9 @@ void SemestersPage::remove()
     Ui::audit("DELETE", "semesters", s->SemesterId, s->getLabel(), nullptr);
 }
 
-// =============================================================================
+// 
 // OfferingsPage
-// =============================================================================
+// 
 OfferingsPage::OfferingsPage() : GridPage("Course offerings")
 {
     addPrimaryAction("+  Add offering", gcnew Action(this, &OfferingsPage::add));
@@ -674,9 +674,9 @@ void OfferingsPage::classList()
     ClassListPage::showFor(safe_cast<CourseOffering^>(requireSelected("an offering")));
 }
 
-// =============================================================================
+// 
 // FeeItemsPage and PaymentsPage (UC18)
-// =============================================================================
+// 
 FeeItemsPage::FeeItemsPage() : GridPage("Fee items")
 {
     addPrimaryAction("+  Add fee item", gcnew Action(this, &FeeItemsPage::add));
@@ -859,13 +859,13 @@ ReportsPage::ReportsPage()
 
     auto heading = gcnew Label();
     heading->Text = "Reports";
-    heading->Font = gcnew Drawing::Font("Segoe UI", 20.0f, FontStyle::Bold);
+    heading->Font = Ui::bold(Ui::TitleSize);
     heading->ForeColor = Ui::Ink;
     heading->Dock = DockStyle::Top;
     heading->Height = 46;
     auto subtitle = gcnew Label();
     subtitle->Text = "Choose a report, set its options and click Generate. Every report can be printed or exported.";
-    subtitle->Font = gcnew Drawing::Font("Segoe UI", 10.0f);
+    subtitle->Font = Ui::font(10.0f);
     subtitle->ForeColor = Ui::Muted;
     subtitle->Dock = DockStyle::Top;
     subtitle->Height = 40;
@@ -968,13 +968,13 @@ Panel^ ReportsPage::group(String^ title, String^ description)
     g->Margin = Windows::Forms::Padding(0, 0, 0, 16);
     auto t = gcnew Label();
     t->Text = title;
-    t->Font = gcnew Drawing::Font("Segoe UI Semibold", 11.5f);
+    t->Font = Ui::semibold(11.5f);
     t->ForeColor = Ui::Ink;
     t->AutoSize = true;
     t->Location = Point(16, 10);
     auto l = gcnew Label();
     l->Text = description;
-    l->Font = gcnew Drawing::Font("Segoe UI", 9.0f);
+    l->Font = Ui::font(9.0f);
     l->ForeColor = Ui::Muted;
     l->Location = Point(17, 34);
     l->Size = Drawing::Size(600, 18);
@@ -988,7 +988,7 @@ ComboBox^ ReportsPage::combo(System::Collections::IEnumerable^ items, bool allow
 {
     auto c = gcnew ComboBox();
     c->DropDownStyle = ComboBoxStyle::DropDownList;
-    c->Font = gcnew Drawing::Font("Segoe UI", 9.5f);
+    c->Font = Ui::font(9.5f);
     c->Location = Point(14, 54);
     c->Width = 400;
     if (allowAll)
@@ -1063,9 +1063,9 @@ void ReportsPage::onClassList(Object^, EventArgs^)
     }
 }
 
-// =============================================================================
+// 
 // AuditPage (UC23)
-// =============================================================================
+// 
 AuditPage::AuditPage() : GridPage("Audit log")
 {
     limitFilter = addFilter("Show last:", gcnew array<String^>{"100", "500", "2000"}, 80);

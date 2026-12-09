@@ -153,6 +153,8 @@ The Registry can do every step and can also *Register directly*, which skips ste
 3. `src/ui/`: add a `GridPage` subclass (declare it in `Forms.h`): override `reload()` and add buttons with `addAction("Text", gcnew Action(this, &MyPage::method))`. Errors thrown in an action are shown as message boxes for you.
 4. Add the page to `MainForm::menuFor` and `MainForm::createPage`, then run `--selftest`.
 
+To change how a screen looks (texts, positions, fonts, sizes, buttons, table columns, form fields), see [`docs/EDITING_THE_UI.md`](docs/EDITING_THE_UI.md). The fonts and sizes of the whole app are named settings at the top of `src/ui/Ui.h`.
+
 New files must be added to the project: in Solution Explorer right-click the group (*Header Files\Models*, *Forms*, ...) and choose *Add → New Item* or *Existing Item*. Visual Studio then lists the file in `src/UARMS.vcxproj` (which builds it) and in `src/UARMS.vcxproj.filters` (which only decides the group it is shown in). Solution Explorer groups: **Header Files** and **Source Files** (each split into Core, Models, Data, Services, Reports), **Forms** (the windows and pages, plus *Shared controls*), **Database** (the SQL scripts), **Config** and **Docs**.
 
 ## 7. Packaging the submission
