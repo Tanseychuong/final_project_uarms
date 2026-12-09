@@ -1,10 +1,10 @@
 #pragma once
-// =============================================================================
+// 
 // Small drawing helpers and controls for the visual style (based on the
 // EduTrack dashboard design): rounded white cards, a bar chart,
 // initials avatars and Segoe icon glyphs. Everything is drawn with GDI+ so no
 // extra chart or UI library is needed.
-// =============================================================================
+// 
 
 namespace UARMS
 {

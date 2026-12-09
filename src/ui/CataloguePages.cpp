@@ -84,9 +84,9 @@ void requireOk(bool ok, String^ error)
 }
 } // namespace
 
-// =============================================================================
+// 
 // DepartmentsPage
-// =============================================================================
+// 
 DepartmentsPage::DepartmentsPage() : GridPage("Departments")
 {
     addPrimaryAction("+  Add department", gcnew Action(this, &DepartmentsPage::add));
@@ -163,9 +163,9 @@ void DepartmentsPage::remove()
     Ui::audit("DELETE", "departments", dep->DepartmentId, dep->ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // ProgrammesPage and CurriculumPage
-// =============================================================================
+// 
 ProgrammesPage::ProgrammesPage() : GridPage("Programmes")
 {
     addPrimaryAction("+  Add programme", gcnew Action(this, &ProgrammesPage::add));
@@ -329,9 +329,9 @@ void CurriculumPage::removeCourse()
     Ui::audit("DELETE", "programme_courses", p->ProgrammeId, p->Code + " course " + courseId.ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // CoursesPage
-// =============================================================================
+// 
 CoursesPage::CoursesPage() : GridPage("Courses")
 {
     addPrimaryAction("+  Add course", gcnew Action(this, &CoursesPage::add));
@@ -460,9 +460,9 @@ void CoursesPage::remove()
     Ui::audit("DELETE", "courses", c->CourseId, c->ToString(), nullptr);
 }
 
-// =============================================================================
+// 
 // SemestersPage
-// =============================================================================
+// 
 SemestersPage::SemestersPage() : GridPage("Semesters")
 {
     addPrimaryAction("+  Add semester", gcnew Action(this, &SemestersPage::add));
@@ -562,9 +562,9 @@ void SemestersPage::remove()
     Ui::audit("DELETE", "semesters", s->SemesterId, s->getLabel(), nullptr);
 }
 
-// =============================================================================
+// 
 // OfferingsPage
-// =============================================================================
+// 
 OfferingsPage::OfferingsPage() : GridPage("Course offerings")
 {
     addPrimaryAction("+  Add offering", gcnew Action(this, &OfferingsPage::add));
@@ -674,9 +674,9 @@ void OfferingsPage::classList()
     ClassListPage::showFor(safe_cast<CourseOffering^>(requireSelected("an offering")));
 }
 
-// =============================================================================
+// 
 // FeeItemsPage and PaymentsPage (UC18)
-// =============================================================================
+// 
 FeeItemsPage::FeeItemsPage() : GridPage("Fee items")
 {
     addPrimaryAction("+  Add fee item", gcnew Action(this, &FeeItemsPage::add));
@@ -1063,9 +1063,9 @@ void ReportsPage::onClassList(Object^, EventArgs^)
     }
 }
 
-// =============================================================================
+// 
 // AuditPage (UC23)
-// =============================================================================
+// 
 AuditPage::AuditPage() : GridPage("Audit log")
 {
     limitFilter = addFilter("Show last:", gcnew array<String^>{"100", "500", "2000"}, 80);

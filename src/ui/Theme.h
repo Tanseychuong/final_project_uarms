@@ -1,12 +1,12 @@
 #pragma once
-// =============================================================================
+/*
 // Theme: the app's colour scheme, which the user can change (user menu ->
 // Appearance...). A scheme is two colours, the main colour (sidebar, buttons,
 // links) and the accent (logo, highlights); every other colour is worked
 // out from them. The choice is saved per Windows user in
 // %APPDATA%\UARMS\appearance.ini, so it is a setting of this computer and not
-// part of the database.
-// =============================================================================
+//part of the database.
+// */
 
 namespace UARMS
 {

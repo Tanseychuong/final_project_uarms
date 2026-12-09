@@ -22,9 +22,8 @@ Color fromHex(String^ s)
 }
 } // namespace
 
-// =============================================================================
 // Theme
-// =============================================================================
+// 
 array<String^>^ Theme::presetNames()
 {
     return gcnew array<String^>{"Indigo and gold", "Ashesi maroon", "Ocean teal", "Forest green", "Royal purple",
@@ -107,9 +106,7 @@ void Theme::save(String^ name, Color m, Color a)
     apply(m, a);
 }
 
-// =============================================================================
 // AppearanceDialog
-// =============================================================================
 AppearanceDialog::AppearanceDialog()
 {
     Text = "Appearance";

@@ -44,9 +44,9 @@ String^ gradeText(Enrollment^ e)
 }
 } // namespace
 
-// =============================================================================
+// 
 // EnrollmentsPage (Figure 7)
-// =============================================================================
+// 
 EnrollmentsPage::EnrollmentsPage(EnrollmentView v)
     : GridPage(v == EnrollmentView::Lecturer    ? "Course requests I have made"
                : v == EnrollmentView::Approvals ? "Requests waiting for my approval"
@@ -226,9 +226,9 @@ void EnrollmentsPage::drop()
         e->drop();
 }
 
-// =============================================================================
+// 
 // MyCoursesPage (UC03 - UC05)
-// =============================================================================
+// 
 MyCoursesPage::MyCoursesPage(Student^ s) : GridPage("My courses"), student(s)
 {
     addPrimaryAction("Register for approved course", gcnew Action(this, &MyCoursesPage::registerCourse));
@@ -280,9 +280,9 @@ void MyCoursesPage::dropCourse()
         e->drop();
 }
 
-// =============================================================================
+// 
 // TranscriptPage (UC06)
-// =============================================================================
+// 
 TranscriptPage::TranscriptPage(Student^ s) : GridPage("My transcript"), student(s)
 {
     addPrimaryAction("Open printable transcript", gcnew Action(this, &TranscriptPage::openReport));
@@ -311,9 +311,9 @@ void TranscriptPage::openReport()
     Ui::showReport(report);
 }
 
-// =============================================================================
+// 
 // MyFeesPage (UC07)
-// =============================================================================
+// 
 MyFeesPage::MyFeesPage(Student^ s) : GridPage("My fees"), student(s)
 {
     payments = gcnew DataGridView();
@@ -359,9 +359,9 @@ void MyFeesPage::reload()
     payments->DataSource = t;
 }
 
-// =============================================================================
+// 
 // MyClassesPage (UC08)
-// =============================================================================
+// 
 MyClassesPage::MyClassesPage(Faculty^ f) : GridPage("My classes"), lecturer(f)
 {
     addAction("Class list and grades...", gcnew Action(this, &MyClassesPage::openClass));
@@ -384,9 +384,9 @@ void MyClassesPage::openClass()
     ClassListPage::showFor(safe_cast<CourseOffering^>(requireSelected("a class")));
 }
 
-// =============================================================================
+// 
 // ClassListPage (UC08, UC09)
-// =============================================================================
+// 
 ClassListPage::ClassListPage(CourseOffering^ o) : GridPage("Class list - " + o->ToString()), offering(o)
 {
     addAction("Enter / change grade...", gcnew Action(this, &ClassListPage::enterGrade));

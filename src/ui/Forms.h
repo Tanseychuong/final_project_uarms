@@ -1,10 +1,10 @@
 #pragma once
-// =============================================================================
+// 
 // The windows of UARMS (Figure 6, presentation layer):
 //   LoginForm  - UC01 Log in
 //   MainForm   - the role-based shell: a menu on the left, the chosen page on the right
 // and every page shown inside MainForm, grouped by actor (Figures 2a and 2b).
-// =============================================================================
+// 
 #include "core/Enums.h"
 #include "ui/Ui.h"
 
@@ -16,7 +16,7 @@ ref class Faculty;
 ref class CourseOffering;
 ref class Semester;
 
-// ----------------------------------------------------------------------------- windows
+// windows
 public ref class LoginForm : public System::Windows::Forms::Form
 {
   public:
@@ -97,7 +97,7 @@ public ref class DashboardPage : public System::Windows::Forms::UserControl
     System::Windows::Forms::Panel^ bottom;
 };
 
-// ----------------------------------------------------------------------------- shared
+//  shared
 /// UC02 View profile: the logged-in person's own details (uses the virtual displayProfile).
 public ref class ProfilePage : public System::Windows::Forms::UserControl
 {
@@ -146,7 +146,7 @@ public ref class EnrollmentsPage : public GridPage
     System::Windows::Forms::ComboBox^ statusFilter;
 };
 
-// ----------------------------------------------------------------------------- student
+//  student
 /// UC03-UC05: a student's courses; register approved requests and drop registered courses.
 public ref class MyCoursesPage : public GridPage
 {
@@ -185,7 +185,7 @@ public ref class MyFeesPage : public GridPage
     System::Windows::Forms::DataGridView^ payments;
 };
 
-// ----------------------------------------------------------------------------- lecturer
+//  lecturer
 /// UC08: the offerings a lecturer teaches; opens the class list and grade entry.
 public ref class MyClassesPage : public GridPage
 {
@@ -199,7 +199,7 @@ public ref class MyClassesPage : public GridPage
     System::Windows::Forms::ComboBox^ semesterFilter;
 };
 
-// ----------------------------------------------------------------------------- registry (admin)
+//  registry (admin)
 public ref class StudentsPage : public GridPage
 {
   public:

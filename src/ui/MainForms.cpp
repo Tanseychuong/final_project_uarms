@@ -229,9 +229,9 @@ void LoginForm::onLogin(Object^, EventArgs^)
     }
 }
 
-// =============================================================================
+// 
 // MainForm
-// =============================================================================
+// 
 MainForm::MainForm(Person^ person, String^ startPage) : user(person)
 {
     Text = "UARMS - " + user->getFullName() + " (" + EnumText::toText(user->getRole()) + ")";
@@ -604,9 +604,9 @@ void MainForm::onLogout(Object^, EventArgs^)
     Close();
 }
 
-// =============================================================================
+// 
 // ProfilePage (UC02)
-// =============================================================================
+// 
 ProfilePage::ProfilePage(Person^ person)
 {
     Dock = DockStyle::Fill;

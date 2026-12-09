@@ -155,7 +155,7 @@ int DashboardPage::currentSemesterId()
     return id == nullptr || id == DBNull::Value ? 0 : Convert::ToInt32(id);
 }
 
-// ----------------------------------------------------------------------------- building blocks
+//  building blocks
 void DashboardPage::addStat(String^ icon, String^ title, String^ value, String^ note, Color accent)
 {
     int column = stats->Controls->Count;

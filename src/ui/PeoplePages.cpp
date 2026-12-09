@@ -102,9 +102,9 @@ AdminStaff^ me()
 }
 } // namespace
 
-// =============================================================================
+// 
 // StudentsPage (UC13)
-// =============================================================================
+// 
 StudentsPage::StudentsPage() : GridPage("Students")
 {
     // New students are registered on the "Register student" page; this page lists and maintains them.
@@ -200,9 +200,9 @@ void StudentsPage::saveForm(FieldDialog^ d, Student^ s)
     me()->captureStudent(s); // AdminStaff::captureStudent saves and audits
 }
 
-// =============================================================================
+// 
 // StudentRegistrationPage (UC13)
-// =============================================================================
+// 
 StudentRegistrationPage::StudentRegistrationPage()
 {
     Dock = DockStyle::Fill;
@@ -294,9 +294,9 @@ void StudentsPage::createLogin()
     AccountsPage::createFor(Role::Student, s->PersonId, suggestUsername(s), s->getFullName());
 }
 
-// =============================================================================
+// 
 // FacultyPage (UC14)
-// =============================================================================
+// 
 FacultyPage::FacultyPage() : GridPage("Faculty")
 {
     addPrimaryAction("+  Add lecturer", gcnew Action(this, &FacultyPage::add));
@@ -432,9 +432,9 @@ void FacultyPage::createLogin()
     AccountsPage::createFor(Role::Lecturer, f->PersonId, suggestUsername(f), f->getFullName());
 }
 
-// =============================================================================
+// 
 // AdminStaffPage (UC14)
-// =============================================================================
+// 
 AdminStaffPage::AdminStaffPage() : GridPage("Admin staff")
 {
     addPrimaryAction("+  Add staff member", gcnew Action(this, &AdminStaffPage::add));
@@ -531,9 +531,9 @@ void AdminStaffPage::createLogin()
     AccountsPage::createFor(Role::Admin, a->PersonId, suggestUsername(a), a->getFullName());
 }
 
-// =============================================================================
+// 
 // AccountsPage (UC15)
-// =============================================================================
+// 
 AccountsPage::AccountsPage() : GridPage("User accounts")
 {
     addAction("Reset password...", gcnew Action(this, &AccountsPage::resetPassword));

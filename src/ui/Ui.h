@@ -1,5 +1,5 @@
 #pragma once
-// =============================================================================
+//  
 // Shared pieces of the Windows Forms user interface:
 //   Ui           - message boxes, colours and small helpers
 //   FieldDialog  - a data-entry dialog built from a list of fields
@@ -7,7 +7,7 @@
 //   ReportViewer - shows any ReportGenerator, with Print and Export
 // The forms are written in code (no designer files) so every line can be read
 // and explained.
-// =============================================================================
+//  
 
 namespace UARMS
 {

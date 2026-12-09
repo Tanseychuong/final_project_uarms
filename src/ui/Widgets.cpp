@@ -39,9 +39,9 @@ void frameClicked(Object^ sender, EventArgs^)
 }
 } // namespace
 
-// =============================================================================
 // Card
-// =============================================================================
+//
+
 Card::Card()
 {
     BackColor = Color::White;
@@ -64,9 +64,9 @@ void Card::OnPaint(PaintEventArgs^ e)
     e->Graphics->DrawPath(gcnew Pen(Ui::Border), Widgets::rounded(RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), (float)Ui::CardRadius));
 }
 
-// =============================================================================
+// 
 // BarChart
-// =============================================================================
+// 
 BarChart::BarChart()
 {
     DoubleBuffered = true;
@@ -132,9 +132,9 @@ void BarChart::OnPaint(PaintEventArgs^ e)
     }
 }
 
-// =============================================================================
+// 
 // Avatar
-// =============================================================================
+
 Avatar::Avatar(String^ name, int size)
 {
     letters = initials(name);
@@ -173,9 +173,8 @@ void Avatar::OnPaint(PaintEventArgs^ e)
     e->Graphics->DrawString(letters, f, gcnew SolidBrush(Ui::Navy), RectangleF(0, 0, (float)Width, (float)Height), centre);
 }
 
-// =============================================================================
 // Widgets
-// =============================================================================
+
 GraphicsPath^ Widgets::rounded(RectangleF r, float radius)
 {
     auto path = gcnew GraphicsPath();

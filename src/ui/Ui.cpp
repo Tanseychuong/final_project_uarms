@@ -13,9 +13,8 @@ using namespace System::Collections::Generic;
 
 namespace UARMS
 {
-// =============================================================================
+
 // Ui
-// =============================================================================
 void Ui::error(Exception^ e)
 {
     if (dynamic_cast<ValidationException^>(e) != nullptr)
@@ -67,9 +66,8 @@ void Ui::showReport(ReportGenerator^ report)
     (gcnew ReportViewer(report))->ShowDialog();
 }
 
-// =============================================================================
 // FieldDialog
-// =============================================================================
+
 FieldDialog::FieldDialog(String^ title)
 {
     fields = gcnew Dictionary<String^, Control^>();
@@ -374,9 +372,8 @@ List<Object^>^ FieldDialog::ticked(String^ key)
     return result;
 }
 
-// =============================================================================
 // GridPage
-// =============================================================================
+
 GridPage::GridPage(String^ title) : loading(false)
 {
     Dock = DockStyle::Fill;
@@ -679,9 +676,9 @@ void GridPage::onRowDoubleClick(Object^, DataGridViewCellEventArgs^ e)
         run(defaultAction);
 }
 
-// =============================================================================
+// 
 // ReportViewer
-// =============================================================================
+//  
 ReportViewer::ReportViewer(ReportGenerator^ r) : report(r)
 {
     Text = r->Title;
