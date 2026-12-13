@@ -35,14 +35,23 @@ copy config\db.example.ini config\db.ini     # then edit it with YOUR MySQL pass
 
 ## 2. Create the database
 
+**Using a release (end users):** nothing to run by hand. Install MySQL 8 on your computer and start it, then run `uarms.exe`. On the first start the app:
+
+1. connects to MySQL on **this computer** (localhost, port 3306, user `root`). If that login does not work it asks for the MySQL user and password and saves them in `config\db.ini` next to `uarms.exe`;
+2. creates the `uarms` database from `database\schema.sql` and `database\setup.sql` (shipped next to the exe). It starts **empty**: only the grading scale and degree classes, no people, courses or logins;
+3. asks you to create the **first administrator**, who then adds departments, programmes, courses, staff and students.
+
+**Developers** can do the same by hand, and add the sample data for demos:
+
 ```bash
 mysql -u root -p < database/schema.sql          # drops and recreates `uarms`
-mysql -u root -p uarms < database/seed.sql      # sample data + demo logins
+mysql -u root -p uarms < database/setup.sql     # grading rules (required)
+mysql -u root -p uarms < database/seed.sql      # OPTIONAL sample data + demo logins (never shipped)
 ```
 
-You can also open both files in MySQL Workbench and run them (⚡).
+You can also open the files in MySQL Workbench and run them (⚡).
 
-Demo logins from `seed.sql` (every table has sample data):
+Demo logins from `seed.sql` (developers only; a release has none):
 
 | Role | Usernames | Password |
 |---|---|---|

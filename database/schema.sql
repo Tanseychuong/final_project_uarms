@@ -3,7 +3,9 @@
 -- MySQL 8.0+ schema (Figure 8, docs/UARMS_ER_Diagram.drawio).
 -- Recreates the database from scratch:
 --     mysql -u root -p < database/schema.sql
---     mysql -u root -p uarms < database/seed.sql
+--     mysql -u root -p uarms < database/setup.sql     (grading rules, required)
+--     mysql -u root -p uarms < database/seed.sql      (sample data, developers only)
+-- The app runs schema.sql + setup.sql itself when the database does not exist.
 --     mysql -u root -p < database/users.sql        (least-privilege app login)
 --
 -- 19 tables, 4 views, 5 triggers (ECA rules) and 1 stored procedure.

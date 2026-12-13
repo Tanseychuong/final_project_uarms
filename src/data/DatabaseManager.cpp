@@ -41,8 +41,25 @@ String^ DatabaseManager::findConfigFile()
     for each (String^ c in candidates)
         if (File::Exists(c))
             return c;
-    throw gcnew DatabaseException("config\\db.ini was not found. Copy config\\db.example.ini to config\\db.ini "
-                                  "and enter your MySQL password.");
+    // None yet: a fresh download. Use the MySQL server on this computer; the
+    // first-run setup writes this file once a login works.
+    return Path::Combine(exeDir, "config", "db.ini");
+}
+
+void DatabaseManager::saveConfig(String^ iniPath, String^ cs)
+{
+    auto b = gcnew MySqlConnectionStringBuilder(cs);
+    Directory::CreateDirectory(Path::GetDirectoryName(iniPath));
+    array<String^>^ lines = {
+        "# UARMS database settings, written by the first-run setup.",
+        "# The data lives in MySQL on this computer (localhost).",
+        "host=" + b->Server,
+        "port=" + b->Port.ToString(),
+        "user=" + b->UserID,
+        "password=" + b->Password,
+        "database=" + b->Database,
+    };
+    File::WriteAllLines(iniPath, lines);
 }
 
 String^ DatabaseManager::loadConnectionString(String^ iniPath)
@@ -52,7 +69,8 @@ String^ DatabaseManager::loadConnectionString(String^ iniPath)
     b->Port = 3306;
     b->UserID = "root";
     b->Database = "uarms";
-    for each (String^ raw in File::ReadAllLines(iniPath))
+    array<String^>^ lines = File::Exists(iniPath) ? File::ReadAllLines(iniPath) : gcnew array<String^>(0);
+    for each (String^ raw in lines)
     {
         String^ line = raw->Trim();
         int eq = line->IndexOf('=');
