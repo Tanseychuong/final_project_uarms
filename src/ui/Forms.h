@@ -60,6 +60,7 @@ public ref class MainForm : public System::Windows::Forms::Form
     void onUserClick(System::Object^ sender, System::EventArgs^ e);
     void onProfile(System::Object^ sender, System::EventArgs^ e);
     void onAppearance(System::Object^ sender, System::EventArgs^ e);
+    void onInstitution(System::Object^ sender, System::EventArgs^ e);
     void onSearch(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
     void onChangePassword(System::Object^ sender, System::EventArgs^ e);
     void onLogout(System::Object^ sender, System::EventArgs^ e);

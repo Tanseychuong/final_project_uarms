@@ -26,14 +26,13 @@ Color fromHex(String^ s)
 // 
 array<String^>^ Theme::presetNames()
 {
-    return gcnew array<String^>{"Indigo and gold", "Ashesi maroon", "Ocean teal", "Forest green", "Royal purple",
+    return gcnew array<String^>{"Indigo and gold", "Ocean teal", "Forest green", "Royal purple",
                                 "Slate and coral", "Midnight and sky"};
 }
 
 bool Theme::preset(String^ name, Color% m, Color% a)
 {
     if (name == "Indigo and gold") { m = Color::FromArgb(41, 48, 145); a = Color::FromArgb(242, 180, 60); return true; }
-    if (name == "Ashesi maroon") { m = Color::FromArgb(122, 28, 44); a = Color::FromArgb(236, 186, 96); return true; }
     if (name == "Ocean teal") { m = Color::FromArgb(14, 108, 120); a = Color::FromArgb(255, 186, 82); return true; }
     if (name == "Forest green") { m = Color::FromArgb(32, 104, 68); a = Color::FromArgb(238, 196, 76); return true; }
     if (name == "Royal purple") { m = Color::FromArgb(92, 52, 170); a = Color::FromArgb(255, 196, 40); return true; }

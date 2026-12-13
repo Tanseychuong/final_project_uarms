@@ -54,11 +54,17 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="FirstRun.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="SelfTest.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="core\Enums.cpp">
       <Filter>Source Files\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="data\AppSettings.cpp">
+      <Filter>Source Files\Data</Filter>
     </ClCompile>
     <ClCompile Include="data\CatalogueRepositories.cpp">
       <Filter>Source Files\Data</Filter>
@@ -134,6 +140,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="FirstRun.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="SelfTest.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -142,6 +151,9 @@
     </ClInclude>
     <ClInclude Include="core\Exceptions.h">
       <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="data\AppSettings.h">
+      <Filter>Header Files\Data</Filter>
     </ClInclude>
     <ClInclude Include="data\DatabaseManager.h">
       <Filter>Header Files\Data</Filter>
@@ -218,6 +230,9 @@
       <Filter>Config</Filter>
     </None>
     <None Include="..\database\schema.sql">
+      <Filter>Database</Filter>
+    </None>
+    <None Include="..\database\setup.sql">
       <Filter>Database</Filter>
     </None>
     <None Include="..\database\seed.sql">

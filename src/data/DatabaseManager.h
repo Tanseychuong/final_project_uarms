@@ -1,10 +1,10 @@
 #pragma once
-// =============================================================================
+// 
 // DatabaseManager (Figure 6, <<singleton>>): the only class that talks to
 // MySQL directly. Repositories call query / execute with parameterised SQL;
 // values are always sent as parameters (@p0, @p1 ...), never pasted into the
 // SQL text, so user input cannot inject SQL.
-// =============================================================================
+// 
 
 namespace UARMS
 {
@@ -16,9 +16,13 @@ public ref class DatabaseManager sealed
     /// Must be called once at start-up, before getInstance().
     static void configure(System::String^ connectionString);
     /// Reads config/db.ini (host, port, user, password, database) into a connection string.
+    /// A missing file gives the defaults: MySQL on this computer (127.0.0.1:3306, root, database uarms).
     static System::String^ loadConnectionString(System::String^ iniPath);
-    /// Finds config/db.ini next to the working folder or the solution folder.
+    /// Finds config/db.ini next to the working folder or the solution folder; when there is none,
+    /// returns where it should be created (config\db.ini next to uarms.exe).
     static System::String^ findConfigFile();
+    /// Writes a connection string back to config/db.ini.
+    static void saveConfig(System::String^ iniPath, System::String^ connectionString);
 
     /// The open connection (re-opened if it was closed).
     MySql::Data::MySqlClient::MySqlConnection^ getConnection();
