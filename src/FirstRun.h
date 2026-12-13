@@ -7,7 +7,8 @@
 //                  password and save them in config\db.ini.
 //   2. Database  - if the database does not exist (or is empty), create it from
 //                  database\schema.sql and database\setup.sql, shipped next to uarms.exe.
-//   3. First admin - if there are no logins yet, ask for the first administrator.
+//   3. First admin - if there are no logins yet, ask for the institution name and the
+//                  first administrator.
 // No sample people, courses or logins are ever created.
 //
 

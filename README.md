@@ -39,7 +39,7 @@ copy config\db.example.ini config\db.ini     # then edit it with YOUR MySQL pass
 
 1. connects to MySQL on **this computer** (localhost, port 3306, user `root`). If that login does not work it asks for the MySQL user and password and saves them in `config\db.ini` next to `uarms.exe`;
 2. creates the `uarms` database from `database\schema.sql` and `database\setup.sql` (shipped next to the exe). It starts **empty**: only the grading scale and degree classes, no people, courses or logins;
-3. asks you to create the **first administrator**, who then adds departments, programmes, courses, staff and students.
+3. asks for your **institution name** (printed on transcripts and reports) and the **first administrator**, who then adds departments, programmes, courses, staff and students. Registry admins can change the name later under the user menu → *Institution...*.
 
 **Developers** can do the same by hand, and add the sample data for demos:
 

@@ -8,7 +8,7 @@
 -- The app runs schema.sql + setup.sql itself when the database does not exist.
 --     mysql -u root -p < database/users.sql        (least-privilege app login)
 --
--- 19 tables, 4 views, 5 triggers (ECA rules) and 1 stored procedure.
+-- 20 tables, 4 views, 5 triggers (ECA rules) and 1 stored procedure.
 --
 -- Design notes
 --   * students, faculty and admin_staff each hold the Person attributes
@@ -376,6 +376,15 @@ CREATE TABLE audit_log (
     logged_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_audit_time (logged_at),
     INDEX idx_audit_user (user_id)
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------------------------------
+-- Settings of this installation, e.g. institution_name (printed on reports).
+-- Shared by every computer that uses this database.
+-- -----------------------------------------------------------------------------
+CREATE TABLE app_settings (
+    setting_key   VARCHAR(50)  PRIMARY KEY,
+    setting_value VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB;
 
 -- =============================================================================

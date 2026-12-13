@@ -1,5 +1,6 @@
 #include "reports/Reports.h"
 #include "core/Exceptions.h"
+#include "data/AppSettings.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
 #include "reports/PdfDocument.h"
@@ -81,7 +82,8 @@ String^ ReportGenerator::toText()
     String^ rule = gcnew String('=', Math::Max(72, total));
     auto out = gcnew StringBuilder();
     out->AppendLine(rule);
-    out->AppendLine("  ASHESI UNIVERSITY - " + Title);
+    String^ institution = AppSettings::institutionName();
+    out->AppendLine("  " + (institution->Length > 0 ? institution->ToUpperInvariant() + " - " : "") + Title);
     String^ by = GeneratedBy == nullptr ? "UARMS" : GeneratedBy->Username;
     out->AppendLine("  Generated " + GeneratedAt.ToString("yyyy-MM-dd HH:mm") + " by " + by);
     out->AppendLine(rule);
@@ -299,7 +301,7 @@ void TranscriptReport::writePdf(String^ path)
     double y = top;
 
     // Letterhead
-    pdf->textCenter(mid, y, "ASHESI UNIVERSITY", 18, true);
+    pdf->textCenter(mid, y, AppSettings::institutionName()->ToUpperInvariant(), 18, true);
     y -= 16;
     pdf->textCenter(mid, y, "Office of the Registrar", 10, false);
     y -= 22;

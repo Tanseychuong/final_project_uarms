@@ -32,7 +32,8 @@ public enum class Permission
     RecordPayment,        ///< UC18
     GenerateTranscript,   ///< UC19 (official / PDF)
     GenerateGraduatingList, ///< UC20
-    ViewAuditLog          ///< UC23
+    ViewAuditLog,         ///< UC23
+    ManageSettings        ///< institution name and other settings of this installation
 };
 
 public ref class AuthService sealed

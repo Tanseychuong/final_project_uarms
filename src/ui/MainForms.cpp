@@ -3,6 +3,7 @@
 // accent, a white top bar, a soft grey page and white rounded cards.
 #include "ui/Forms.h"
 #include "core/Exceptions.h"
+#include "data/AppSettings.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
 #include "services/AuthService.h"
@@ -327,6 +328,8 @@ MainForm::MainForm(Person^ person, String^ startPage) : user(person)
     userMenu->Items->Add("My profile", nullptr, gcnew EventHandler(this, &MainForm::onProfile));
     userMenu->Items->Add("Change password", nullptr, gcnew EventHandler(this, &MainForm::onChangePassword));
     userMenu->Items->Add("Appearance...", nullptr, gcnew EventHandler(this, &MainForm::onAppearance));
+    if (AuthService::getInstance()->can(Permission::ManageSettings, nullptr))
+        userMenu->Items->Add("Institution...", nullptr, gcnew EventHandler(this, &MainForm::onInstitution));
     userMenu->Items->Add(gcnew ToolStripSeparator());
     userMenu->Items->Add("Log out", nullptr, gcnew EventHandler(this, &MainForm::onLogout));
     for each (Control^ c in gcnew array<Control^>{who, avatar, names, chevron})
@@ -468,6 +471,37 @@ void MainForm::onAppearance(Object^, EventArgs^)
     ReopenPage = currentPage;
     DialogResult = Windows::Forms::DialogResult::Yes;
     Close();
+}
+
+/// The institution name printed on reports, shared by everyone using this database.
+void MainForm::onInstitution(Object^, EventArgs^)
+{
+    try
+    {
+        auto auth = AuthService::getInstance();
+        auth->demand(Permission::ManageSettings, nullptr);
+        String^ old = AppSettings::institutionName();
+        auto d = gcnew FieldDialog("Institution");
+        d->addText("name", "Institution name *", old);
+        d->addNote("Printed at the top of transcripts and every report.");
+        while (d->showOk())
+        {
+            try
+            {
+                AppSettings::setInstitutionName(d->text("name"));
+                Ui::audit("UPDATE", "app_settings", 0, old, AppSettings::institutionName());
+                return;
+            }
+            catch (Exception^ e)
+            {
+                Ui::error(e);
+            }
+        }
+    }
+    catch (Exception^ e)
+    {
+        Ui::error(e);
+    }
 }
 
 void MainForm::onProfile(Object^, EventArgs^)

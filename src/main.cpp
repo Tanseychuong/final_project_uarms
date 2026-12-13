@@ -5,6 +5,7 @@
 // out returns to the login window.
 // =============================================================================
 #include "core/Exceptions.h"
+#include "data/AppSettings.h"
 #include "data/DatabaseManager.h"
 #include "FirstRun.h"
 #include "data/Repositories.h"
@@ -12,6 +13,7 @@
 #include "SelfTest.h"
 #include "ui/Forms.h"
 #include "ui/Theme.h"
+#include "ui/Ui.h"
 
 using namespace System;
 using namespace System::Windows::Forms;
@@ -51,6 +53,17 @@ int main(array<String^>^ args)
         auto login = gcnew LoginForm();
         if (login->ShowDialog() != DialogResult::OK)
             break; // login window closed: quit
+
+        // A database from before the institution setting existed: let the Registry name it once.
+        if (auth->can(Permission::ManageSettings, nullptr) && AppSettings::institutionName()->Length == 0)
+        {
+            String^ name = Ui::prompt("Institution", "Your institution's name (printed on reports):", "");
+            if (name != nullptr)
+            {
+                try { AppSettings::setInstitutionName(name); }
+                catch (Exception^ e) { Ui::error(e); }
+            }
+        }
 
         auto main = gcnew MainForm(auth->currentPerson());
         DialogResult result = main->ShowDialog();

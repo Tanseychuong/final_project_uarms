@@ -63,6 +63,9 @@
     <ClCompile Include="core\Enums.cpp">
       <Filter>Source Files\Core</Filter>
     </ClCompile>
+    <ClCompile Include="data\AppSettings.cpp">
+      <Filter>Source Files\Data</Filter>
+    </ClCompile>
     <ClCompile Include="data\CatalogueRepositories.cpp">
       <Filter>Source Files\Data</Filter>
     </ClCompile>
@@ -148,6 +151,9 @@
     </ClInclude>
     <ClInclude Include="core\Exceptions.h">
       <Filter>Header Files\Core</Filter>
+    </ClInclude>
+    <ClInclude Include="data\AppSettings.h">
+      <Filter>Header Files\Data</Filter>
     </ClInclude>
     <ClInclude Include="data\DatabaseManager.h">
       <Filter>Header Files\Data</Filter>

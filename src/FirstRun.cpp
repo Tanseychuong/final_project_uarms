@@ -1,5 +1,6 @@
 #include "FirstRun.h"
 #include "core/Exceptions.h"
+#include "data/AppSettings.h"
 #include "data/DatabaseManager.h"
 #include "data/Repositories.h"
 #include "ui/Ui.h"
@@ -111,6 +112,11 @@ bool FirstRun::ensureSchema(MySqlConnectionStringBuilder^ b)
             throw gcnew DatabaseException("The database '" + name + "' already exists in MySQL but is not a UARMS "
                                           "database. Choose another name in config\\db.ini.");
 
+        // Databases made before app_settings existed get the table now.
+        (gcnew MySqlCommand("CREATE TABLE IF NOT EXISTS `" + name + "`.app_settings ("
+                            "setting_key VARCHAR(50) PRIMARY KEY, setting_value VARCHAR(255) NOT NULL) ENGINE=InnoDB",
+                            c))->ExecuteNonQuery();
+
         auto rules = gcnew MySqlCommand("SELECT COUNT(*) FROM `" + name + "`.grading_scale", c);
         if (Convert::ToInt32(rules->ExecuteScalar()) == 0)
             (gcnew MySqlScript(c, readScript("setup.sql", name)))->Execute();
@@ -154,8 +160,9 @@ bool FirstRun::ensureAdministrator()
         return true;
 
     auto d = gcnew FieldDialog("Create the first administrator");
-    d->addNote("There are no logins yet. Enter the Registry administrator who will add the departments, "
-               "programmes, courses, staff and students.");
+    d->addNote("There are no logins yet. Enter your institution and the Registry administrator who will "
+               "add the departments, programmes, courses, staff and students.");
+    d->addText("institution", "Institution name *", nullptr);
     d->addText("first", "First name *", nullptr);
     d->addText("last", "Last name *", nullptr);
     d->addText("email", "Email *", nullptr);
@@ -188,6 +195,7 @@ bool FirstRun::ensureAdministrator()
             u->setPassword(d->text("password")); // checks the strength before anything is saved
 
             DbTransaction tx;
+            AppSettings::setInstitutionName(d->text("institution"));
             (gcnew AdminStaffRepository())->create(a);
             u->AdminKey = a->PersonId;
             (gcnew UserAccountRepository())->create(u);

@@ -24,6 +24,9 @@ USE uarms;
 -- Tells trg_grades_before_insert not to write audit rows for historic grades.
 SET @uarms_seeding = 1;
 
+-- The name printed on reports (Registry: user menu -> Institution...).
+INSERT INTO app_settings (setting_key, setting_value) VALUES ('institution_name', 'Sample University');
+
 -- -----------------------------------------------------------------------------
 -- Organisation (heads of department are set after the lecturers exist)
 -- -----------------------------------------------------------------------------
